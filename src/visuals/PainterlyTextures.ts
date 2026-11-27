@@ -1,6 +1,6 @@
 import type { Texture } from 'pixi.js';
 import type { StickerId } from '../core/EventBus';
-import type { CoverVisualKind, PropVisualKind } from '../data/types';
+import type { CoverVisualKind, PropVisualKind, XRayHabitatKind } from '../data/types';
 import { TextureCache } from './textures/canvasHelper';
 import {
   drawAcornCanvas,
@@ -23,21 +23,32 @@ import {
   drawBambooShootCanvas,
   drawBananaCanvas,
   drawClamPadCanvas,
+  drawCloudCushionCanvas,
   drawCloudPadCanvas,
+  drawCoralGrottoCanvas,
   drawDinoFruitCanvas,
   drawFarmAppleCanvas,
   drawFrostBerryCanvas,
   drawGoldenDateCanvas,
+  drawIceCaveCanvas,
   drawIceFloeCanvas,
+  drawMossDenCanvas,
+  drawMossStoneCanvas,
   drawPearlShellCanvas,
+  drawReedsTuftCanvas,
+  drawSandstoneCaveCanvas,
+  drawSandstoneSlabCanvas,
   drawSavannaGrassCanvas,
   drawSavannaMelonCanvas,
   drawSeaAnemoneBudCanvas,
   drawSeaPearlCanvas,
   drawSeaweedFrondCanvas,
   drawSilverFishCanvas,
+  drawSnowDriftCanvas,
   drawSnowflakeCanvas,
+  drawStarCloudNestCanvas,
   drawStarFruitCanvas,
+  drawStoneCaveCanvas,
   drawTropicalLeafCanvas,
 } from './textures/themedProps';
 import {
@@ -82,7 +93,9 @@ export class PainterlyTextures {
     return this.cache.getOrCreate(`sticker_${id}`, () => drawStickerCanvas(id));
   }
 
-  getCarvedButton(icon: 'back' | 'music' | 'camera' | 'lock' | 'map'): Texture {
+  getCarvedButton(
+    icon: 'back' | 'music' | 'camera' | 'lock' | 'map' | 'replay' | 'fullscreen',
+  ): Texture {
     return this.cache.getOrCreate(`wood_btn_${icon}`, () => drawCarvedButtonCanvas(icon));
   }
 
@@ -97,6 +110,33 @@ export class PainterlyTextures {
 
   getSnailHollow(): Texture {
     return this.cache.getOrCreate('snail_hollow', drawSnailHollowCanvas);
+  }
+
+  getXRayHabitat(kind: XRayHabitatKind): Texture | null {
+    switch (kind) {
+      case 'burrow':
+        return this.getRabbitBurrow();
+      case 'oak_hollow':
+        return this.getOakHollow();
+      case 'snail_shell':
+        return this.getSnailHollow();
+      case 'sandstone_cave':
+        return this.cache.getOrCreate('sandstone_cave', drawSandstoneCaveCanvas);
+      case 'ice_cave':
+        return this.cache.getOrCreate('ice_cave', drawIceCaveCanvas);
+      case 'coral_grotto':
+        return this.cache.getOrCreate('coral_grotto', drawCoralGrottoCanvas);
+      case 'moss_den':
+        return this.cache.getOrCreate('moss_den', drawMossDenCanvas);
+      case 'stone_cave':
+        return this.cache.getOrCreate('stone_cave', drawStoneCaveCanvas);
+      case 'cloud_cushion':
+        return this.cache.getOrCreate('cloud_cushion', drawCloudCushionCanvas);
+      case 'star_cloud_nest':
+        return this.cache.getOrCreate('star_cloud_nest', drawStarCloudNestCanvas);
+      default:
+        return null;
+    }
   }
 
   getRadiantSun(): Texture {
@@ -167,6 +207,14 @@ export class PainterlyTextures {
         return this.cache.getOrCreate('ice_floe', drawIceFloeCanvas);
       case 'cloud_pad':
         return this.cache.getOrCreate('cloud_pad', drawCloudPadCanvas);
+      case 'sandstone_slab':
+        return this.cache.getOrCreate('sandstone_slab', drawSandstoneSlabCanvas);
+      case 'reeds_tuft':
+        return this.cache.getOrCreate('reeds_tuft', drawReedsTuftCanvas);
+      case 'moss_stone':
+        return this.cache.getOrCreate('moss_stone', drawMossStoneCanvas);
+      case 'snow_drift':
+        return this.cache.getOrCreate('snow_drift', drawSnowDriftCanvas);
       default:
         return this.cache.getOrCreate('lotus_leaf_v2', drawLotusLeafCanvas);
     }

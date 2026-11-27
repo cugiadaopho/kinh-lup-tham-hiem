@@ -58,7 +58,9 @@ export class LivingAnimalRig extends Container {
 
     this.artSprite = new Sprite(animalTexture);
     this.artSprite.anchor.set(0.5, 0.56);
-    this.artSprite.scale.set(0.76);
+    // Normalize display size to logical 512px reference so 800px HiDPI sprites render razor-sharp without inflating scale!
+    const maxDim = Math.max(1, animalTexture.width, animalTexture.height);
+    this.artSprite.scale.set((512 / maxDim) * 0.76);
     this.bodyRoot.addChild(this.artSprite);
 
     // Removable mud/dew spots for ANY rub_clean encounter (Frog, Ladybug, etc.)

@@ -118,7 +118,7 @@ CLIPS = {
 
     # === Màn 12: Khu Vườn Trên Mây (Grand Finale!) ===
     "unicorn": {"vi": "Kỳ Lân Con!", "en": "Baby Unicorn!", "zh": "小独角兽！", "ja": "ゆにこーん！", "ko": "아기 유니콘!", "fr": "Petite Licorne!", "es": "Unicornio Bebé!", "de": "Baby-Einhorn!"},
-    "cloud_sheep": {"vi": "Mây Cừu!", "en": "Cloud Sheep!", "zh": "云朵羊！", "ja": "くもひつじ！", "ko": "구름 양!", "fr": "Mouton Nuage!", "es": "Oveja Nube!", "de": "Wolkenschaf!"},
+    "cloud_sheep": {"vi": "Cừu Mây!", "en": "Cloud Sheep!", "zh": "云朵羊！", "ja": "くもひつじ！", "ko": "구름 양!", "fr": "Mouton Nuage!", "es": "Oveja Nube!", "de": "Wolkenschaf!"},
     "star_dragon": {"vi": "Rồng Sao Tí Hon!", "en": "Star Dragon!", "zh": "星星小龙！", "ja": "ほしのどらごん！", "ko": "별빛 아기용!", "fr": "Petit Dragon Étoile!", "es": "Dragón Estrella!", "de": "Sternendrache!"},
     "phoenix": {"vi": "Chim Phượng Hoàng!", "en": "Baby Phoenix!", "zh": "小凤凰！", "ja": "ふぇにっくす！", "ko": "아기 불사조!", "fr": "Bébé Phénix!", "es": "Fénix Bebé!", "de": "Baby-Phönix!"},
     "silver_squirrel": {"vi": "Sóc Cánh Bạc!", "en": "Silver Squirrel!", "zh": "银翼飞鼠！", "ja": "ぎんのももんが！", "ko": "은빛 날다람쥐!", "fr": "Écureuil Volant!", "es": "Ardilla Voladora!", "de": "Flughörnchen!"},

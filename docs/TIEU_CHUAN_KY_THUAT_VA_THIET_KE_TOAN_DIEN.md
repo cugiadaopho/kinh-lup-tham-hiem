@@ -1,7 +1,7 @@
 # TIÊU CHUẨN KỸ THUẬT & THIẾT KẾ TOÀN DIỆN — KÍNH LÚP THÁM HIỂM (*PEEKABOO EXPLORER*)
 
-> **Phiên bản tiêu chuẩn:** v4.0 (Multi-Biome Engine + Hệ thống Đa Ngôn Ngữ 8 thứ tiếng + Kiến trúc sẵn sàng Web/PWA, iOS & Android)  
-> **Mục đích tài liệu:** Đây là **Bản thiết kế gốc (Master Blueprint & Specification)**. Bất kỳ kỹ sư phần mềm, họa sĩ 2D, nhà thiết kế âm thanh hoặc AI Agent nào chỉ cần bám sát tài liệu này đều có thể **tái tạo lại trò chơi y hệt 100%** hoặc **nhân bản tiếp từ Màn 3 đến Màn 12** mà không cần đoán mò kiến trúc hay quy chuẩn.
+> **Phiên bản tiêu chuẩn:** v5.0 (Full 3 Chương / 12 Thế Giới / 72 Loài Vật / 8 Ngôn Ngữ + Đồ họa 2K QHD & HiDPI 2× + Cảm ứng Cầm Cán Kính Lúp Di Động + Hệ thống Điểm Trốn Động & Kiểm Thử Chống Che Khuất Tự Động)  
+> **Mục đích tài liệu:** Đây là **Bản thiết kế gốc (Master Blueprint & Specification)**. Bất kỳ kỹ sư phần mềm, họa sĩ 2D, nhà thiết kế âm thanh hoặc AI Agent nào chỉ cần bám sát tài liệu này đều có thể **tái tạo lại trò chơi y hệt 100%** hoặc **mở rộng thêm chương mới** mà không cần đoán mò kiến trúc hay quy chuẩn.
 
 ---
 
@@ -36,7 +36,7 @@ Mọi tính năng mới hay màn chơi mới **bắt buộc** giữ nguyên 7 qu
 | # | Quy tắc | Thông số kỹ thuật chính xác | Mục đích |
 | :-: | :--- | :--- | :--- |
 | 1 | **Không chữ trong Gameplay** | 0 nút chữ, 0 hộp thoại hướng dẫn ở màn chơi; chỉ có chữ trên **Thẻ Tên Động Vật Đa Ngôn Ngữ** và trong **Cổng Phụ Huynh**. | Trẻ 4–5 tuổi tự chơi độc lập 100% không cần người lớn đọc hộ. |
-| 2 | **Kính Lúp Lệch Trên (Offset Lens)** | Trên thiết bị cảm ứng (`touch` / `pen`) khi không kéo vật phẩm: `lensY = Math.max(90, rawY - 64)` (lệch lên ~1.3 cm). Trên chuột desktop: offset = `0`. | Ngón tay bé không bao giờ che mất con vật đang hiện trong kính lúp. |
+| 2 | **Kính Lúp Cầm Cán Thông Minh (Adaptive Handle-Hold Lens)** | Trên cảm ứng (`touch`/`pen`), `computeAdaptiveTouchLensPos()` tính độ lệch theo **pixel vật lý thật** (`~102 CSS px ≈ 1.7 cm`) để ngón tay cầm đúng cán gỗ phía dưới, cán tự xoay hướng về ngón tay, mở rộng kính `+14%` & `hitArea +35%` trên màn nhỏ, tự trượt sang ngang ở dải mép đáy (`y > 640`), và **khóa mềm kính** khi chạm vào đồ ăn. Chuột desktop: offset = `0`. | Ngón tay không bao giờ che con vật trên cả điện thoại nhỏ lẫn iPad; thao tác gắp mồi/lau bùn/gạt lá mượt tự nhiên. |
 | 3 | **Chống Chạm Lòng Bàn Tay (Palm Rejection)** | Bỏ qua `PointerEvent` cảm ứng có `e.width > 85 || e.height > 85`; khóa duy nhất 1 `activePointerId` đang chạm. | Bé tì cổ tay hoặc 2 tay lên màn hình iPad không làm loạn kính lúp. |
 | 4 | **Hút Nam Châm Rộng (Magnetic Snap)** | Bán kính hút `125–165` world px (xem `isWithinMagneticSnap` trong `src/input/UnifiedInput.ts`). | Phù hợp vận động tinh còn vụng về của trẻ 4–5 tuổi. |
 | 5 | **Hỗ Trợ Chạm 1 Lần (Tap-Assist Fallback)** | Mọi tương tác kéo/gạt/lau đều hỗ trợ **chạm 1 phát ăn ngay** (`moved < 28` world px khi thả tay). | Trẻ nhỏ chưa quen kéo-thả (drag) vẫn giải cứu thành công 100%, không bị kẹt màn. |
@@ -62,36 +62,37 @@ Mọi tính năng mới hay màn chơi mới **bắt buộc** giữ nguyên 7 qu
 - **Khung logic cố định:** `WORLD_WIDTH = 1600`, `WORLD_HEIGHT = 900`.
 - **Tự co giãn mọi thiết bị:** `stageScale = Math.min(vw / 1600, vh / 900)`, căn giữa theo `(stageOffsetX, stageOffsetY)`.
 - **Cắt gọn khung hình (Viewport Clip Mask):** `worldRoot.mask` là hình chữ nhật `(0, 0, 1600, 900)` để hiệu ứng parallax, tia nắng chéo và mây trôi **không bao giờ lem ra viền đen/xanh** trên màn hình iPad 4:3 hoặc màn hình vuông.
-- **Độ phân giải WebGL:** `resolution = Math.min(window.devicePixelRatio || 1, 2)`, `antialias: true`, `preference: 'webgl'`.
+- **Độ phân giải WebGL & HiDPI:** `resolution = Math.min(window.devicePixelRatio || 1, 3)`, `antialias: true`, `preference: 'webgl'`; mọi texture Canvas2D (`PainterlyTextures`, `LivingFieldGuide`) vẽ supersampling **`2× HiDPI`** (`CanvasSource` `resolution: 2`, `autoGenerateMipmaps: true`); toàn bộ PixiJS `Text` dùng `resolution = Math.max(2, dpr)`.
 
-### 3.3. Cấu trúc 6 Lớp Cảnh (6-Layer Depth Stack trong `ParallaxBiome`)
+### 3.3. Cấu trúc 7 Lớp Cảnh (7-Layer Depth Stack chống che khuất 100% trong `ParallaxBiome`)
 Thứ tự xếp chồng từ dưới lên trên:
-1. `skyLayer`: Tranh nền WebP vẽ tay (parallax nhẹ theo con trỏ `±18px X / ±10px Y`) + 4 tia nắng chéo cộng sáng (`godRays`, `blendMode: 'add'`).
-2. `midSurfaceLayer`: Đèn Lồng Sao (`StarlightLantern`), gợn sóng mặt nước (`waterShimmer`), hoa nở dần khi tìm thấy thú (`bloomFlowers`), dấu chân manh mối (`pawClues`), và các đạo cụ tương tác trên mặt đất (cà rốt, bánh quy, lá thu, cánh hoa, lá sen, cỏ 4 lá, quả mọng, nụ hoa, Mặt Trời).
-3. `xrayWorldLayer`: **Gắn `mask = lens.maskGraphic` (hình tròn `LENS_RADIUS = 126`)**. Chứa hang đất/hốc cây/vỏ ốc X-Ray, toàn bộ các nhân vật ẩn náu (`LivingAnimalRig`), và quầng đèn pin ấm áp (`xrayTorchLight`) nằm trên cùng trong lớp X-Ray.
-4. `rescuedCampLayer`: Các bạn thú sau khi được giải cứu tụ họp quanh trại, có thể chạm để nhảy múa và bật/tắt bè nhạc.
-5. `atmosphereLayer`: Phủ màu hoàng hôn (`sunsetOverlay`, `blendMode: 'multiply'`), phủ màn đêm (`nightOverlay`), 48 ngôi sao lấp lánh (`starField`).
-6. `foregroundLayer`: Hạt phấn hoa bay nắng (ban ngày) & Đom đóm phát sáng (ban đêm).
+1. `skyLayer`: Tranh nền WebP 2K QHD vẽ tay (parallax nhẹ theo con trỏ `±18px X / ±10px Y`) + 4 tia nắng chéo cộng sáng (`godRays`, `blendMode: 'add'`).
+2. `midSurfaceLayer`: Đèn Lồng Sao (`StarlightLantern`), gợn sóng mặt nước (`waterShimmer`), hoa nở dần khi tìm thấy thú (`bloomFlowers`), dấu chân manh mối & `surfaceClue` sinh thái đa dạng (`paw_tracks`, `sparkles`, `rustle_leaves`, `ripples`, `firefly_dots`, `eyes`).
+3. `xrayWorldLayer`: **Gắn `mask = lens.maskGraphic` (`LENS_RADIUS = 126`, tự mở `+14%` trên điện thoại nhỏ)**. Chứa bộ hang X-Ray vẽ tay đúng chất liệu từng thế giới (`burrow`, `oak_hollow`, `sandstone_cave`, `ice_cave`, `coral_grotto`, `moss_den`, `stone_cave`, `cloud_cushion`, `star_cloud_nest`, `water`, `canopy_glow`), toàn bộ nhân vật ẩn náu (`LivingAnimalRig`), và quầng đèn pin ấm áp (`xrayTorchLight`).
+4. `rescuedCampLayer`: Các bạn thú sau khi được giải cứu tụ họp tại vùng sinh thái riêng (không đè đồ ăn), tự tạm tắt `interactiveChildren` khi đang kéo đồ vật.
+5. `interactivePropsLayer` *(Bắt buộc nằm TRÊN `rescuedCampLayer`)*: Toàn bộ thức ăn, lá phủ, tấm che địa hình (`lotus`, `clover_pad`, `clam_pad`, `ice_floe`, `cloud_pad`, `sandstone_slab`, `reeds_tuft`, `moss_stone`, `snow_drift`), nụ hoa, Mặt Trời và hiệu ứng hạt FX — **bảo đảm 100% không bao giờ bị con vật đã cứu che khuất hoặc cướp cảm ứng**.
+6. `atmosphereLayer`: Phủ màu hoàng hôn (`sunsetOverlay`, `blendMode: 'multiply'`), phủ màn đêm (`nightOverlay`), 48 ngôi sao lấp lánh (`starField`).
+7. `foregroundLayer`: Hạt phấn hoa bay nắng (ban ngày) & Đom đóm phát sáng (ban đêm).
 
 Phía trên `ParallaxBiome` trong `activeBiomeRoot`:
-- `ButterflyHint` → `XRayLensController` (vành đồng thau + cán gỗ + vòng nhịp tim Nóng-Lạnh) → `DiegeticHUD` → `NamePronunciationBanner` → `StoryIntroOverlay`.
+- `ButterflyHint` → `XRayLensController` (vành đồng thau + cán gỗ xoay theo tay cảm ứng + vòng nhịp tim Nóng-Lạnh) → `DiegeticHUD` (có nút Toàn màn hình & nút Chơi lại xáo trộn điểm trốn khi xong màn) → `NamePronunciationBanner` → `StoryIntroOverlay`.
 
-### 3.4. Quy chuẩn Tài nguyên Ảnh & Pipeline Tách Nền (Zero White Halo)
-- **Định dạng bắt buộc:** `.webp` (chất lượng `85`, nén nhỏ ~70% so với PNG/JPG, hỗ trợ gốc trên Web, iOS 14+, Android 8+).
-- **Kích thước & dung lượng chuẩn:**
-  - Bản đồ Thế Giới (`world_map_bg.webp`): `1600 × 900`, `< 220 KB`.
-  - Ảnh nền từng Màn (`<biome>_bg.webp`): `1600 × 900`, `< 320 KB`.
-  - Mỗi nhân vật (`animals/<id>.webp`): Chiều dài tối đa `512px`, nền trong suốt Alpha, `< 75 KB`.
-- **Quy trình tách nền BFS Flood-Fill (bắt buộc để không có viền trắng/hộp vuông):**
-  1. Sinh ảnh nhân vật trên nền trắng tinh đồng nhất (`pure solid #FFFFFF background`, không bóng đổ sàn).
-  2. Dùng script Python (`Pillow` + BFS 4 hướng từ 4 cạnh viền ngoài, ngưỡng sáng & độ bão hòa thấp) để xóa sạch nền ngoài mà **không ăn lẹm vào phần lông/mắt trắng bên trong con vật**.
-  3. Làm mềm biên 1–2px (alpha feathering) + khử ám trắng viền (defringe) → cắt gọn sát viền (`trim` có padding 8px) → lưu `.webp` có kênh Alpha.
+### 3.4. Quy chuẩn Tài nguyên Ảnh 2K QHD & Pipeline Tách Nền (Zero Holes, Zero Halo)
+- **Định dạng bắt buộc:** `.webp` (`quality = 92`, `method = 6`, hỗ trợ mipmap mượt trên Web, iOS 14+, Android 8+).
+- **Kích thước chuẩn màn hình lớn (Full HD / 2K / 4K / iPad Pro):**
+  - Bản đồ Thế Giới (`world_map_bg.webp`, `world_map_ch2.webp`, `world_map_ch3.webp`): **`2560 × 1440` (2K QHD)**.
+  - Ảnh nền từng Màn (`<biome>_bg.webp`): **`2560 × 1440` (2K QHD)** xử lý nâng nét kênh sáng Luminance Y-channel tránh viền giả.
+  - Mỗi nhân vật (`animals/<id>.webp`): Chiều dài tối đa **`800px`**, nền trong suốt Alpha (`LivingAnimalRig` tự chuẩn hóa tỷ lệ về mốc logic `512px` để giữ đúng kích thước sinh học nhưng nét gấp `2.44×`).
+- **Quy trình tách nền Outer-Connected BFS Flood-Fill + Contrast Chroma (bắt buộc):**
+  1. Chỉ xóa các điểm nền **liên thông 4 hướng từ 4 cạnh ngoài ảnh** có tường chặn gradient nét vẽ (`grad_wall`), **bảo toàn 100% lõi bên trong** (không bao giờ ăn thủng lông trắng của Gấu Bắc Cực, Hải Cẩu, Cánh Cụt, Gấu Trúc, Cừu).
+  2. Với loài lông trắng/sáng đậm đặc, vẽ ảnh gốc trên **nền màu tương phản phẳng (`#6FA8BE`)** để đường cắt lông mịn tuyệt đối, khử màu ám viền (color decontamination) và kiểm duyệt bằng contact sheet trên nền tối.
 
-### 3.5. Giao diện Diegetic (< 5% diện tích màn hình)
-- **Góc trên-trái:** Nút La Bàn gỗ (`66, 68` — về Bản Đồ) + Sổ Tay Da Khâu Tay (`152, 68`).
-- **Giữa-trên:** 6 Huy Hiệu Gỗ tròn (`y = 64`, cách nhau `78px`) khắc hình bóng (silhouette) từng loài vật của màn hiện tại; sáng vàng rực khi giải cứu thành công, chạm vào mở thẳng trang thú đó trong Sổ Tay.
-- **Góc trên-phải:** Ổ Khóa đồng thau tinh tế (`1538, 62`, `alpha = 0.78`) mở Cổng Phụ Huynh.
-- **Góc dưới-phải:** Nút Máy Ảnh gỗ (`1492, 798`), **chỉ xuất hiện 5.5 giây** sau khi cứu 1 con vật rồi tự ẩn.
+### 3.5. Giao diện Diegetic (< 5% diện tích màn hình) & Điểm Trốn Động Sáng Tạo
+- **Góc trên-trái:** Nút La Bàn gỗ (`66, 68`) + Sổ Tay Da Khâu Tay (`152, 68`).
+- **Giữa-trên:** 6 Huy Hiệu Gỗ tròn (`y = 64`, cách nhau `78px`) hiển thị ảnh thu nhỏ thật của 6 loài vật màn hiện tại.
+- **Góc trên-phải:** Nút **Chơi lại / Đổi chỗ trốn (`replay`)** hiện ra khi tìm đủ 6 bạn thú + Nút **Toàn màn hình (`fullscreen`)** cho di động + Ổ Khóa đồng thau (`1538, 62`) mở Cổng Phụ Huynh.
+- **Góc dưới-phải:** Nút Máy Ảnh gỗ (`1492, 798`), xuất hiện 5.5 giây sau mỗi lần cứu thú.
+- **Điểm trốn động (`hideVariants` + `variantSeed`):** Mỗi màn có bố cục sinh học riêng biệt và `2–3` điểm trốn hợp lý tự nhiên cho từng loài (`src/data/biomeVariants.ts`). Khi bấm Chơi lại, `variantSeed` tăng lên và toàn bộ 6 loài đổi chỗ trốn mới không trùng lặp, bảo vệ 100% bởi bộ test tự động **`src/data/biomeSafety.test.ts` (63 test)**!
 
 ---
 
@@ -334,7 +335,7 @@ Khóa lưu trữ: `kinh_lup_tham_hiem_save_v3` (tự động migrate sạch từ
 | **Ch.3** | 9 | **Đầm Lầy Hoa Sen** *(Lotus Pond)* | Chuồn Chuồn, Vịt Trời, Cá Chép Koi, Rái Cá, Cò Trắng, Dế Mèn | **Hoàn thiện** |
 | **Ch.3** | 10 | **Vương Quốc Khủng Long** *(Friendly Dino Valley)* | Khủng Long Cổ Dài, Khủng Long 3 Sừng, Khủng Long Bay, Khủng Long Gai, T-Rex Con, Rùa Cổ Đại | **Hoàn thiện** |
 | **Ch.3** | 11 | **Thung Lũng Tre Xanh** *(Bamboo Valley)* | Gấu Trúc Lớn, Sếu Đầu Đỏ, Gấu Mèo Tanuki, Khỉ Tuyết, Cá Vàng, Đom Đóm Lam | **Hoàn thiện** |
-| **Ch.3** | 12 | **Khu Vườn Trên Mây** *(Cloud Kingdom Finale)* | Kỳ Lân Con, Mây Cừu, Rồng Sao Tí Hon, Chim Phượng Hoàng Con, Sóc Cánh Bạc, Cá Voi Bay | **Hoàn thiện** |
+| **Ch.3** | 12 | **Khu Vườn Trên Mây** *(Cloud Kingdom Finale)* | Kỳ Lân Con, Cừu Mây, Rồng Sao Tí Hon, Chim Phượng Hoàng Con, Sóc Cánh Bạc, Cá Voi Bay | **Hoàn thiện** |
 
 ---
 

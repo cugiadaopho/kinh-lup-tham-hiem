@@ -1,4 +1,4 @@
-import { Container, Graphics, Sprite, Texture } from 'pixi.js';
+import { Circle, Container, Graphics, Sprite, Texture } from 'pixi.js';
 import type { AnimalId, EventBus, StickerId } from '../core/EventBus';
 import type { FoleyAudioEngine } from '../audio/FoleyAudioEngine';
 import type { IPlatformAdapter } from '../core/PlatformAdapter';
@@ -112,12 +112,14 @@ export class BiomeEncounters {
     private surfaceLayer: Container,
     private xrayLayer: Container,
     private campLayer: Container,
+    private interactiveLayer: Container,
     private animalTextures: Record<AnimalId, Texture>,
     private textures: PainterlyTextures,
     private audio: FoleyAudioEngine,
     private platform: IPlatformAdapter,
     private bus: EventBus,
     private onCampAnimalTap: (id: AnimalId) => void,
+    private onPropPress?: () => void,
   ) {
     this.buildAllEncounters();
   }
@@ -172,7 +174,50 @@ export class BiomeEncounters {
       else if (cfg.interaction === 'sky_climax') this.setupSkyClimax(cfg);
     }
 
-    this.surfaceLayer.addChild(this.fxLayer);
+    this.interactiveLayer.addChild(this.fxLayer);
+  }
+
+  /** Builds biome- and species-appropriate subtle surface discovery hints */
+  private populateSurfaceClue(cfg: AnimalConfig, clue: Container, fallback: 'eyes' | 'sparkles' | 'ripples'): void {
+    const style = cfg.surfaceClueKind && cfg.surfaceClueKind !== 'auto' ? cfg.surfaceClueKind : fallback;
+    const g = new Graphics();
+
+    if (style === 'ripples') {
+      g.circle(-35, -36, 7).stroke({ width: 2.2, color: 0xe6fffc, alpha: 0.8 });
+      g.circle(42, -28, 5).stroke({ width: 2.2, color: 0xe6fffc, alpha: 0.75 });
+      g.ellipse(0, 12, 34, 14).stroke({ width: 1.8, color: 0xdcf7ff, alpha: 0.45 });
+    } else if (style === 'sparkles' || style === 'firefly_dots') {
+      const col = style === 'firefly_dots' ? 0xe4ff8c : 0xfff0a8;
+      for (const [sx, sy, r] of [
+        [-22, -16, 5.5],
+        [20, -10, 4.5],
+        [4, 18, 4],
+      ]) {
+        g.poly([sx, sy - r, sx + r * 0.32, sy - r * 0.32, sx + r, sy, sx + r * 0.32, sy + r * 0.32, sx, sy + r, sx - r * 0.32, sy + r * 0.32, sx - r, sy, sx - r * 0.32, sy - r * 0.32]).fill({ color: col, alpha: 0.9 });
+      }
+    } else if (style === 'rustle_leaves') {
+      g.ellipse(-18, -10, 11, 5.5).fill({ color: cfg.accentColor, alpha: 0.72 });
+      g.ellipse(16, 6, 10, 5).fill({ color: 0xf4e2a0, alpha: 0.65 });
+      g.circle(0, -18, 4).fill({ color: 0xfff5cc, alpha: 0.75 });
+    } else if (style === 'paw_tracks') {
+      for (const [px, py] of [
+        [-18, 12],
+        [14, 18],
+      ]) {
+        g.ellipse(px, py, 7, 5).fill({ color: 0x5c3c1e, alpha: 0.55 });
+        g.circle(px - 5, py - 6, 2.4).fill({ color: 0x5c3c1e, alpha: 0.55 });
+        g.circle(px, py - 8, 2.4).fill({ color: 0x5c3c1e, alpha: 0.55 });
+        g.circle(px + 5, py - 6, 2.4).fill({ color: 0x5c3c1e, alpha: 0.55 });
+      }
+    } else {
+      // Classic gentle peeking eyes (used selectively for owls / hollow critters)
+      g.circle(-13, -14, 5.5).fill({ color: 0xffd65c, alpha: 0.9 }).stroke({ width: 1.4, color: 0x2c3618 });
+      g.circle(13, -14, 5.5).fill({ color: 0xffd65c, alpha: 0.9 }).stroke({ width: 1.4, color: 0x2c3618 });
+      g.circle(-13, -14, 2.4).fill({ color: 0x1a120a });
+      g.circle(13, -14, 2.4).fill({ color: 0x1a120a });
+    }
+
+    clue.addChild(g);
   }
 
   private setupDragFeed(cfg: AnimalConfig): void {
@@ -184,26 +229,29 @@ export class BiomeEncounters {
     const sp = new Sprite(tex);
     sp.anchor.set(0.5);
     sp.position.set(home.x, home.y);
+    sp.hitArea = new Circle(0, 0, 74); // Generous +35% mobile touch hit-zone
     sp.eventMode = 'static';
     sp.cursor = 'grab';
     sp.on('pointerdown', (e) => {
       const enc = this.encounters.get(cfg.id)!;
       if (enc.state === 'collected' || enc.state === 'celebrating') return;
       e.stopPropagation();
+      this.onPropPress?.();
       this.draggingSingleTreat = true;
       this.dragFeedStart = null;
-      sp.scale.set(1.18);
+      this.interactiveLayer.setChildIndex(sp, this.interactiveLayer.children.length - 1);
+      sp.scale.set(1.2);
       this.audio.playWoodClick(sp.x);
       this.platform.triggerHaptic('light');
     });
-    this.surfaceLayer.addChild(sp);
+    this.interactiveLayer.addChild(sp);
     this.dragFeedSprite = sp;
   }
 
   private setupKnockAndFeed(cfg: AnimalConfig): void {
     this.knockAnimalId = cfg.id;
     const hit = new Graphics();
-    hit.circle(0, 0, 76).fill({ color: 0xffffff, alpha: 0.001 });
+    hit.circle(0, 0, 92).fill({ color: 0xffffff, alpha: 0.001 });
     hit.position.set(cfg.hideX, cfg.hideY);
     hit.eventMode = 'static';
     hit.cursor = 'pointer';
@@ -211,6 +259,7 @@ export class BiomeEncounters {
       const enc = this.encounters.get(cfg.id)!;
       if (enc.state === 'collected' || enc.state === 'celebrating' || this.knocks >= 2) return;
       e.stopPropagation();
+      this.onPropPress?.();
       this.knocks++;
       this.idleSinceDiscovery = 0;
       this.audio.playHollowKnock(cfg.hideX);
@@ -231,12 +280,12 @@ export class BiomeEncounters {
         });
       }
     });
-    this.surfaceLayer.addChild(hit);
+    this.interactiveLayer.addChild(hit);
 
     this.knockHint = new Graphics();
     this.knockHint.position.set(cfg.hideX, cfg.hideY);
     this.knockHint.visible = false;
-    this.surfaceLayer.addChild(this.knockHint);
+    this.interactiveLayer.addChild(this.knockHint);
 
     const treatTex = this.textures.getSingleTreat(cfg.propVisual ?? 'acorn');
     const positions = cfg.subPropPositions ?? [
@@ -248,6 +297,7 @@ export class BiomeEncounters {
       const sp = new Sprite(treatTex);
       sp.anchor.set(0.5);
       sp.position.set(tx, ty);
+      sp.hitArea = new Circle(0, 0, 68);
       sp.visible = false;
       sp.eventMode = 'static';
       sp.cursor = 'grab';
@@ -256,13 +306,15 @@ export class BiomeEncounters {
         const enc = this.encounters.get(cfg.id)!;
         if (item.fed || enc.state === 'collected' || enc.state === 'celebrating') return;
         e.stopPropagation();
+        this.onPropPress?.();
         this.draggingSubTreat = item;
         this.subTreatDragStart = null;
-        sp.scale.set(1.22);
+        this.interactiveLayer.setChildIndex(sp, this.interactiveLayer.children.length - 1);
+        sp.scale.set(1.24);
         this.audio.playWoodClick(sp.x);
         this.platform.triggerHaptic('light');
       });
-      this.surfaceLayer.addChild(sp);
+      this.interactiveLayer.addChild(sp);
       this.subTreats.push(item);
     }
   }
@@ -286,6 +338,7 @@ export class BiomeEncounters {
       sp.position.set(bx, by);
       sp.rotation = rot;
       sp.scale.set(1.06);
+      sp.hitArea = new Circle(0, 0, 68);
       sp.eventMode = 'static';
       sp.cursor = 'pointer';
       const item: CoverPiece = { sprite: sp, baseX: bx, baseY: by, vx: 0, vy: 0, rotSpeed: 0, swept: false };
@@ -293,9 +346,10 @@ export class BiomeEncounters {
         const enc = this.encounters.get(cfg.id)!;
         if (item.swept || enc.state === 'collected' || enc.state === 'celebrating') return;
         e.stopPropagation();
+        this.onPropPress?.();
         this.sweepCoverPiece(item, (Math.random() - 0.5) * 220);
       });
-      this.surfaceLayer.addChild(sp);
+      this.interactiveLayer.addChild(sp);
       this.coverPieces.push(item);
     });
   }
@@ -306,32 +360,32 @@ export class BiomeEncounters {
     const sp = new Sprite(coverTex);
     sp.anchor.set(0.5);
     sp.position.set(cfg.hideX, cfg.hideY + 5);
+    sp.hitArea = new Circle(0, 0, 145);
     sp.eventMode = 'static';
     sp.cursor = 'pointer';
     sp.on('pointerdown', (e) => {
       const enc = this.encounters.get(cfg.id)!;
       if (enc.state !== 'revealed' && enc.state !== 'interacting') return;
       e.stopPropagation();
-      const pt = this.surfaceLayer.toLocal(e.global);
-      this.tryCleanMud(enc, pt.x, pt.y);
+      this.onPropPress?.();
+      const pt = this.interactiveLayer.toLocal(e.global);
+      // Try exact tap point first, then center fallback for forgiving mobile tapping!
+      const cleaned = this.tryCleanMud(enc, pt.x, pt.y);
+      if (!cleaned) {
+        this.tryCleanMud(enc, cfg.hideX, cfg.hideY);
+      }
     });
-    this.surfaceLayer.addChild(sp);
+    this.interactiveLayer.addChild(sp);
     this.rubCoverSprite = sp;
 
     const clue = this.encounters.get(cfg.id)!.surfaceClue;
-    const b1 = new Graphics();
-    b1.circle(-35, -36, 7).stroke({ width: 2, color: 0xe6fffc, alpha: 0.8 });
-    b1.circle(42, -28, 5).stroke({ width: 2, color: 0xe6fffc, alpha: 0.75 });
-    clue.addChild(b1);
+    this.populateSurfaceClue(cfg, clue, cfg.xrayHabitat === 'water' ? 'ripples' : 'sparkles');
   }
 
   private setupTapBloom(cfg: AnimalConfig): void {
     this.bloomAnimalId = cfg.id;
     const enc = this.encounters.get(cfg.id)!;
-    const eyeClue = new Graphics();
-    eyeClue.circle(0, 0, 7).fill({ color: 0xffeaa0, alpha: 0.82 }).stroke({ width: 1.5, color: 0x2c4a1d });
-    eyeClue.circle(0, 0, 3).fill({ color: 0x1a140e });
-    enc.surfaceClue.addChild(eyeClue);
+    this.populateSurfaceClue(cfg, enc.surfaceClue, 'sparkles');
 
     const pts = cfg.subPropPositions ?? [
       [cfg.hideX - 125, cfg.hideY - 40],
@@ -351,6 +405,7 @@ export class BiomeEncounters {
       const sp = new Sprite(tex);
       sp.anchor.set(0.5);
       sp.position.set(bx, by);
+      sp.hitArea = new Circle(0, 0, 68);
       sp.eventMode = 'static';
       sp.cursor = 'pointer';
       const bp: BloomProp = { sprite: sp, tintHex: st.tint, eaten: false };
@@ -358,6 +413,7 @@ export class BiomeEncounters {
       sp.on('pointerdown', (e) => {
         if (bp.eaten || enc.state === 'collected' || enc.state === 'celebrating') return;
         e.stopPropagation();
+        this.onPropPress?.();
         bp.eaten = true;
         sp.visible = false;
         this.bloomEaten++;
@@ -398,7 +454,7 @@ export class BiomeEncounters {
       this.bloomLayer.addChild(sp);
       this.bloomProps.push(bp);
     });
-    this.surfaceLayer.addChild(this.bloomLayer);
+    this.interactiveLayer.addChild(this.bloomLayer);
   }
 
   private setupSkyClimax(cfg: AnimalConfig): void {
@@ -411,9 +467,10 @@ export class BiomeEncounters {
       this.sunGuideTrail.circle(sunStartPos.x, py, 5 - i * 0.4).fill({ color: 0xffe9a3, alpha: 0.55 });
     }
     this.sunGuideTrail.visible = false;
-    this.surfaceLayer.addChild(this.sunGuideTrail);
+    this.interactiveLayer.addChild(this.sunGuideTrail);
 
     this.sunContainer.position.set(sunStartPos.x, sunStartPos.y);
+    this.sunContainer.hitArea = new Circle(0, 0, 118);
     this.sunContainer.eventMode = 'static';
     this.sunContainer.cursor = 'grab';
     const sunSprite = new Sprite(this.textures.getRadiantSun());
@@ -424,20 +481,16 @@ export class BiomeEncounters {
       const enc = this.encounters.get(cfg.id)!;
       if (enc.state === 'locked' || enc.state === 'collected' || enc.state === 'celebrating') return;
       e.stopPropagation();
+      this.onPropPress?.();
       this.draggingSun = true;
       this.sunDragStartY = this.sunContainer.position.y;
       this.audio.playWoodClick(this.sunContainer.x);
       this.platform.triggerHaptic('light');
     });
-    this.surfaceLayer.addChild(this.sunContainer);
+    this.interactiveLayer.addChild(this.sunContainer);
 
     const clue = this.encounters.get(cfg.id)!.surfaceClue;
-    const eyes = new Graphics();
-    eyes.circle(-14, -18, 6).fill({ color: 0xffd65c });
-    eyes.circle(14, -18, 6).fill({ color: 0xffd65c });
-    eyes.circle(-14, -18, 2.5).fill({ color: 0x1a120a });
-    eyes.circle(14, -18, 2.5).fill({ color: 0x1a120a });
-    clue.addChild(eyes);
+    this.populateSurfaceClue(cfg, clue, 'eyes');
     clue.visible = false;
   }
 
@@ -618,11 +671,11 @@ export class BiomeEncounters {
     }
   }
 
-  private tryCleanMud(enc: EncounterRuntime, worldX: number, worldY: number): void {
+  private tryCleanMud(enc: EncounterRuntime, worldX: number, worldY: number): boolean {
     const localX = (worldX - enc.config.hideX) / enc.config.forestScale;
     const localY = (worldY - enc.config.hideY) / enc.config.forestScale;
     const res = enc.xrayRig.cleanMudAt(localX, localY);
-    if (!res.cleaned) return;
+    if (!res.cleaned) return false;
     enc.state = 'interacting';
     this.idleSinceDiscovery = 0;
     this.audio.playBubblePop(enc.config.hideX);
@@ -636,6 +689,7 @@ export class BiomeEncounters {
       this.particles.push({ graphic: g, vx: (Math.random() - 0.5) * 75, vy: -45 - Math.random() * 65, life: 0.72 });
     }
     if (res.remaining <= 0) this.completeRescue(enc.config.id);
+    return true;
   }
 
   private feedSubTreat(treat: SubFeedProp): void {
@@ -739,7 +793,10 @@ export class BiomeEncounters {
       }
     }
 
-    // 3. swipe_clear
+    // Ensure rescued camp animals NEVER steal pointer events while dragging a treat or Sun!
+    this.campLayer.interactiveChildren = !this.isDraggingProp();
+
+    // 3. swipe_clear (Dual Hit-Zone: responds to BOTH raw finger AND offset lens glass on mobile!)
     if (this.swipeAnimalId) {
       const enc = this.encounters.get(this.swipeAnimalId)!;
       if (gameplayActive && (enc.state === 'revealed' || enc.state === 'interacting' || enc.state === 'hidden')) {
@@ -753,8 +810,10 @@ export class BiomeEncounters {
             if (piece.sprite.alpha <= 0.01) piece.sprite.visible = false;
           } else {
             piece.sprite.y = piece.baseY + Math.sin(this.time * 2.6 + piece.baseX) * 2.8;
-            const dist = Math.hypot(pointer.rawX - piece.sprite.x, pointer.rawY - piece.sprite.y);
-            const swiping = (pointer.isDown || !pointer.isTouch) && pointer.speed > 7.5 && dist < 76;
+            const rawDist = Math.hypot(pointer.rawX - piece.sprite.x, pointer.rawY - piece.sprite.y);
+            const lensDist = Math.hypot(lensX - piece.sprite.x, lensY - piece.sprite.y);
+            const dist = Math.min(rawDist, lensDist);
+            const swiping = (pointer.isDown || !pointer.isTouch) && pointer.speed > 6.5 && dist < 82;
             if (swiping && (enc.state === 'revealed' || enc.state === 'interacting')) {
               this.sweepCoverPiece(piece, (pointer.rawX - pointer.prevX) * 16 + (Math.random() - 0.5) * 140);
             }
@@ -763,13 +822,17 @@ export class BiomeEncounters {
       }
     }
 
-    // 4. rub_clean
+    // 4. rub_clean (Dual Hit-Zone: responds to BOTH direct finger rub AND sweeping the lens glass!)
     if (this.rubAnimalId && gameplayActive) {
       const enc = this.encounters.get(this.rubAnimalId)!;
       if (enc.state === 'revealed' || enc.state === 'interacting') {
-        const d = Math.hypot(lensX - enc.config.hideX, lensY - enc.config.hideY);
-        if (d < 125 && pointer.speed > 3.5 && (pointer.isDown || !pointer.isTouch)) {
-          this.tryCleanMud(enc, pointer.rawX, pointer.rawY);
+        const dLens = Math.hypot(lensX - enc.config.hideX, lensY - enc.config.hideY);
+        const dRaw = Math.hypot(pointer.rawX - enc.config.hideX, pointer.rawY - enc.config.hideY);
+        if ((dLens < 135 || dRaw < 135) && pointer.speed > 3.2 && (pointer.isDown || !pointer.isTouch)) {
+          const hitByRaw = dRaw < 135 ? this.tryCleanMud(enc, pointer.rawX, pointer.rawY) : false;
+          if (!hitByRaw && dLens < 135) {
+            this.tryCleanMud(enc, lensX, lensY);
+          }
         }
       }
     }

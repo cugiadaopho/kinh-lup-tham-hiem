@@ -16,7 +16,20 @@ export type InteractionKind =
   | 'tap_bloom'       // Reveal animal -> 3 glowing props bloom -> tap 2
   | 'sky_climax';     // Act 3 Climax: Drag or tap Sun down -> Sunset -> Starlight Night Finale!
 
-export type XRayHabitatKind = 'burrow' | 'oak_hollow' | 'leaf_nest' | 'water' | 'canopy_glow' | 'snail_shell';
+export type XRayHabitatKind =
+  | 'burrow'
+  | 'oak_hollow'
+  | 'leaf_nest'
+  | 'water'
+  | 'canopy_glow'
+  | 'snail_shell'
+  | 'sandstone_cave'
+  | 'ice_cave'
+  | 'coral_grotto'
+  | 'moss_den'
+  | 'stone_cave'
+  | 'cloud_cushion'
+  | 'star_cloud_nest';
 
 export type PropVisualKind =
   | 'carrot'
@@ -48,7 +61,25 @@ export type PropVisualKind =
   | 'bamboo_shoot'
   | 'star_fruit';
 
-export type CoverVisualKind = 'lotus' | 'clover_pad' | 'clam_pad' | 'ice_floe' | 'cloud_pad';
+export type CoverVisualKind =
+  | 'lotus'
+  | 'clover_pad'
+  | 'clam_pad'
+  | 'ice_floe'
+  | 'cloud_pad'
+  | 'sandstone_slab'
+  | 'reeds_tuft'
+  | 'moss_stone'
+  | 'snow_drift';
+
+export type SurfaceClueKind = 'auto' | 'sparkles' | 'rustle_leaves' | 'ripples' | 'eyes' | 'firefly_dots' | 'paw_tracks';
+
+export interface HideSpotVariant {
+  hideX: number;
+  hideY: number;
+  propHome?: { x: number; y: number };
+  subPropPositions?: [number, number][];
+}
 
 export type VoiceStyle = 'hop_chime' | 'chatter' | 'giggle' | 'croak' | 'shimmer' | 'hoot' | 'buzz' | 'flutter' | 'twinkle';
 
@@ -84,6 +115,10 @@ export interface AnimalConfig {
   coverVisual?: CoverVisualKind;
   propHome?: { x: number; y: number };
   subPropPositions?: [number, number][];
+  /** Alternate biologically valid hiding anchors so fresh plays / replays creatively shift hiding spots */
+  hideVariants?: HideSpotVariant[];
+  /** Custom subtle surface hint style matching this species & biome */
+  surfaceClueKind?: SurfaceClueKind;
   unlockAfterCount?: number;
   campNotes: number[];
   accentColor: number;

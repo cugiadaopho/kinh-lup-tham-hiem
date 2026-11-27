@@ -19,9 +19,19 @@ export interface LoadedBiomeAssets {
 export class BiomeAssetLoader {
   private activeLoaded: LoadedBiomeAssets | null = null;
 
+  private configureHighResTexture(tex: Texture): Texture {
+    if (tex?.source) {
+      tex.source.autoGenerateMipmaps = true;
+      tex.source.scaleMode = 'linear';
+      tex.source.updateMipmaps?.();
+    }
+    return tex;
+  }
+
   async loadWorldMap(chapter: ChapterId = 1): Promise<Texture> {
     const cfg = getChapterById(chapter);
-    return Assets.load<Texture>(cfg.mapBgUrl);
+    const tex = await Assets.load<Texture>(cfg.mapBgUrl);
+    return this.configureHighResTexture(tex);
   }
 
   async loadBiome(biome: BiomeConfig): Promise<LoadedBiomeAssets> {
@@ -32,7 +42,9 @@ export class BiomeAssetLoader {
     await this.unloadActiveBiome();
 
     const urls = [biome.bgUrl, ...biome.animals.map((a) => a.spriteUrl)];
-    const textures = await Promise.all(urls.map((u) => Assets.load<Texture>(u)));
+    const textures = await Promise.all(
+      urls.map((u) => Assets.load<Texture>(u).then((t) => this.configureHighResTexture(t))),
+    );
 
     const bgTexture = textures[0];
     const animalTextures: Record<AnimalId, Texture> = {};

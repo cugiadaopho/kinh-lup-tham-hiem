@@ -340,9 +340,9 @@ export function drawStickerCanvas(id: StickerId): HTMLCanvasElement {
   return c;
 }
 
-/** Carved wooden round button (back / music / camera / lock / map) */
+/** Carved wooden round button (back / music / camera / lock / map / replay / fullscreen) */
 export function drawCarvedButtonCanvas(
-  icon: 'back' | 'music' | 'camera' | 'lock' | 'map',
+  icon: 'back' | 'music' | 'camera' | 'lock' | 'map' | 'replay' | 'fullscreen',
 ): HTMLCanvasElement {
   const [c, ctx] = makeCanvas(88, 88);
   const cx = 44;
@@ -428,6 +428,37 @@ export function drawCarvedButtonCanvas(
     ctx.lineTo(39, 44);
     ctx.closePath();
     ctx.fill();
+  } else if (icon === 'replay') {
+    // Friendly circular refresh arrow (Play again with new hiding spots!)
+    ctx.beginPath();
+    ctx.arc(44, 44, 15, -Math.PI * 0.72, Math.PI * 0.88);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(28, 30);
+    ctx.lineTo(36, 33);
+    ctx.lineTo(32, 41);
+    ctx.stroke();
+  } else if (icon === 'fullscreen') {
+    // 4 clean outward corner brackets for mobile fullscreen toggle
+    ctx.lineWidth = 3.6;
+    ctx.beginPath();
+    // Top-left
+    ctx.moveTo(29, 37);
+    ctx.lineTo(29, 29);
+    ctx.lineTo(37, 29);
+    // Top-right
+    ctx.moveTo(51, 29);
+    ctx.lineTo(59, 29);
+    ctx.lineTo(59, 37);
+    // Bottom-right
+    ctx.moveTo(59, 51);
+    ctx.lineTo(59, 59);
+    ctx.lineTo(51, 59);
+    // Bottom-left
+    ctx.moveTo(37, 59);
+    ctx.lineTo(29, 59);
+    ctx.lineTo(29, 51);
+    ctx.stroke();
   } else {
     ctx.beginPath();
     ctx.arc(44, 36, 8, Math.PI, 0);

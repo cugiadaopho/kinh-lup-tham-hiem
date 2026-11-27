@@ -15,12 +15,16 @@ export class DiegeticHUD extends Container {
   private mapBtn: Sprite;
   private bookBtn: Sprite;
   private lockBtn: Sprite;
+  private replayBtn: Sprite;
+  private fullscreenBtn: Sprite;
   private cameraBtn: Sprite;
   private medallions = new Map<AnimalId, { wrap: Container; bg: Sprite; portrait: Sprite }>();
 
+  private totalAnimals: number;
   private cameraTimer = 0;
   private lastRescuedId: AnimalId | null = null;
   private bookBounce = 0;
+  private replayPulse = 0;
 
   constructor(
     biome: BiomeConfig,
@@ -30,8 +34,10 @@ export class DiegeticHUD extends Container {
     private onOpenGuide: (focus?: AnimalId) => void,
     private onOpenParentGate: () => void,
     private onCameraSnap: (id: AnimalId) => void,
+    private onReplayShuffle?: () => void,
   ) {
     super();
+    this.totalAnimals = biome.animals.length;
 
     // 1. Carved Compass Back-to-World-Map Button (top-left)
     this.mapBtn = new Sprite(textures.getCarvedButton('map'));
@@ -108,6 +114,48 @@ export class DiegeticHUD extends Container {
     });
     this.addChild(this.lockBtn);
 
+    // 4b. Mobile Fullscreen Toggle (tucked cleanly beside Padlock when Fullscreen API is supported!)
+    this.fullscreenBtn = new Sprite(textures.getCarvedButton('fullscreen'));
+    this.fullscreenBtn.anchor.set(0.5);
+    this.fullscreenBtn.scale.set(0.68);
+    this.fullscreenBtn.alpha = 0.78;
+    this.fullscreenBtn.position.set(WORLD_WIDTH - 134, 62);
+    this.fullscreenBtn.eventMode = 'static';
+    this.fullscreenBtn.cursor = 'pointer';
+    const canFullscreen =
+      typeof document !== 'undefined' &&
+      typeof document.documentElement?.requestFullscreen === 'function';
+    this.fullscreenBtn.visible = canFullscreen;
+    this.fullscreenBtn.on('pointerdown', (e) => {
+      e.stopPropagation();
+      this.fullscreenBtn.scale.set(0.6);
+      try {
+        if (!document.fullscreenElement) {
+          void document.documentElement.requestFullscreen();
+        } else {
+          void document.exitFullscreen();
+        }
+      } catch {
+        // Ignore browser fullscreen restriction gracefully
+      }
+    });
+    this.addChild(this.fullscreenBtn);
+
+    // 4c. Replay / Shuffle New Hiding Spots Button (appears once all 6 friends in this world are rescued!)
+    this.replayBtn = new Sprite(textures.getCarvedButton('replay'));
+    this.replayBtn.anchor.set(0.5);
+    this.replayBtn.scale.set(0.8);
+    this.replayBtn.position.set(canFullscreen ? WORLD_WIDTH - 210 : WORLD_WIDTH - 138, 64);
+    this.replayBtn.eventMode = 'static';
+    this.replayBtn.cursor = 'pointer';
+    this.replayBtn.visible = false;
+    this.replayBtn.on('pointerdown', (e) => {
+      e.stopPropagation();
+      this.replayBtn.scale.set(0.7);
+      this.onReplayShuffle?.();
+    });
+    this.addChild(this.replayBtn);
+
     // 5. Ephemeral Wooden Camera Snapshot Button
     this.cameraBtn = new Sprite(textures.getCarvedButton('camera'));
     this.cameraBtn.anchor.set(0.5);
@@ -133,6 +181,7 @@ export class DiegeticHUD extends Container {
       item.portrait.tint = lit ? 0xffffff : 0x2f1c0e;
       item.portrait.alpha = lit ? 1 : 0.48;
     }
+    this.replayBtn.visible = rescued.length >= this.totalAnimals && Boolean(this.onReplayShuffle);
   }
 
   celebrateRescue(id: AnimalId): void {
@@ -159,6 +208,16 @@ export class DiegeticHUD extends Container {
 
     this.lockBtn.scale.x += (0.68 - this.lockBtn.scale.x) * Math.min(1, dt * 10);
     this.lockBtn.scale.y = this.lockBtn.scale.x;
+
+    this.fullscreenBtn.scale.x += (0.68 - this.fullscreenBtn.scale.x) * Math.min(1, dt * 10);
+    this.fullscreenBtn.scale.y = this.fullscreenBtn.scale.x;
+
+    if (this.replayBtn.visible) {
+      this.replayPulse += dt * 3.2;
+      const targetReplay = 0.8 + Math.sin(this.replayPulse) * 0.05;
+      this.replayBtn.scale.x += (targetReplay - this.replayBtn.scale.x) * Math.min(1, dt * 8);
+      this.replayBtn.scale.y = this.replayBtn.scale.x;
+    }
 
     for (const item of this.medallions.values()) {
       item.wrap.scale.x += (1 - item.wrap.scale.x) * Math.min(1, dt * 8);

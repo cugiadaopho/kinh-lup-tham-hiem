@@ -6,6 +6,7 @@ import {
   WORLD_WIDTH,
   getBiomeById,
   normalizeSelectedLanguages,
+  resolveBiomeForSeed,
   type BiomeConfig,
   type LangCode,
 } from '../data/biomes';
@@ -87,7 +88,7 @@ export class GameApp {
     await this.app.init({
       resizeTo: this.mountEl,
       preference: 'webgl',
-      resolution: Math.min(window.devicePixelRatio || 1, 2),
+      resolution: Math.min(window.devicePixelRatio || 1, 3),
       autoDensity: true,
       antialias: true,
       backgroundColor: 0x1b2f19,
@@ -109,11 +110,12 @@ export class GameApp {
     // 1. Instant Boot: load ONLY Chapter 1 World Map artwork (~191 KB)!
     const worldMapBg = await this.loader.loadWorldMap(1);
 
-    // 2. Unified Input (Desktop Mouse + Mobile Offset Touch + Palm Rejection)
+    // 2. Unified Input (Desktop Mouse + Adaptive Handle-Hold Touch + Palm Rejection)
     this.input = new UnifiedInput(
       this.app.canvas,
       (clientX, clientY) => this.screenToWorld(clientX, clientY),
       () => this.audio.unlock(),
+      () => this.stageScale,
     );
 
     // 3. Container where whichever Biome is active gets mounted lazily
@@ -215,13 +217,15 @@ export class GameApp {
     this.isSwitchingBiome = true;
 
     try {
-      const biome = getBiomeById(biomeId);
+      const baseBiome = getBiomeById(biomeId);
+      const progress = getBiomeProgress(this.save, biomeId);
+      const biome = resolveBiomeForSeed(baseBiome, progress.variantSeed ?? 0);
       this.lastBiomeId = biome.id;
 
       // Cleanly tear down previous biome display tree before swapping GPU textures
       this.unmountActiveBiome();
 
-      // Lazy-load ONLY this biome's WebP backdrop + 6 animals + 14 cute neural voiceovers!
+      // Lazy-load ONLY this biome's 2K WebP backdrop + 6 800px animals + 14 cute neural voiceovers!
       const loaded = await this.loader.loadBiome(biome);
       this.speech.preloadBiomeVoices(biome);
       this.audio.setActiveBiomeAnimals(biome.animals);
@@ -230,6 +234,7 @@ export class GameApp {
       this.activeBiomeRoot.addChild(parallax);
 
       const lens = new XRayLensController(this.textures);
+      this.syncLensCompactMode(lens);
       this.activeBiomeRoot.addChild(lens.maskGraphic);
       parallax.xrayWorldLayer.mask = lens.maskGraphic;
       parallax.xrayWorldLayer.addChild(lens.xrayTorchLight);
@@ -248,12 +253,14 @@ export class GameApp {
         parallax.midSurfaceLayer,
         parallax.xrayWorldLayer,
         parallax.rescuedCampLayer,
+        parallax.interactivePropsLayer,
         loaded.animalTextures,
         this.textures,
         this.audio,
         this.platform,
         this.bus,
         (id) => this.handleCampAnimalTap(id),
+        () => this.input.suppressLensMoveForActiveGesture(),
       );
 
       // Keep torchlight above all X-Ray rigs
@@ -277,6 +284,7 @@ export class GameApp {
           this.audio.playCameraShutter();
           this.openFieldGuide(id);
         },
+        () => this.replayCurrentBiome(),
       );
       this.activeBiomeRoot.addChild(hud);
 
@@ -305,6 +313,7 @@ export class GameApp {
         () => {
           lens.setActive(true);
           lens.snapTo(WORLD_WIDTH * 0.5, WORLD_HEIGHT * 0.56);
+          this.input.pinLensTarget(WORLD_WIDTH * 0.5, WORLD_HEIGHT * 0.56);
         },
       );
       this.activeBiomeRoot.addChild(intro);
@@ -323,7 +332,6 @@ export class GameApp {
       };
 
       // Restore saved progress for THIS specific biome
-      const progress = getBiomeProgress(this.save, biome.id);
       if (progress.rescuedAnimals.length > 0) {
         intro.skipImmediately();
         encounters.restoreRescued(progress.rescuedAnimals, this.save.animalStickers);
@@ -332,6 +340,7 @@ export class GameApp {
         lantern.setLitCount(progress.rescuedAnimals.length, progress.nightLit);
         lens.setActive(true);
         lens.snapTo(WORLD_WIDTH * 0.5, WORLD_HEIGHT * 0.54);
+        this.input.pinLensTarget(WORLD_WIDTH * 0.5, WORLD_HEIGHT * 0.54);
         if (progress.nightLit) {
           parallax.setNightAmount(1);
           this.audio.enableCampOrchestra(true);
@@ -476,6 +485,31 @@ export class GameApp {
     }
   }
 
+  /** Replays the current biome with brand-new creative hiding spots while keeping Stickers & all other worlds! */
+  private replayCurrentBiome(): void {
+    const rt = this.activeRuntime;
+    if (!rt || this.isSwitchingBiome) return;
+    const biomeId = rt.biome.id;
+    const progress = getBiomeProgress(this.save, biomeId);
+    progress.rescuedAnimals = [];
+    progress.nightLit = false;
+    progress.variantSeed = (progress.variantSeed ?? 0) + 1;
+    this.platform.persistSave(this.save);
+    this.worldMap.syncProgress(this.save);
+    this.audio.playWindWhoosh();
+    this.platform.triggerHaptic('pop');
+    void this.enterBiome(biomeId);
+  }
+
+  private syncLensCompactMode(lens: XRayLensController): void {
+    const vw = this.mountEl.clientWidth || window.innerWidth;
+    const vh = this.mountEl.clientHeight || window.innerHeight;
+    const isCoarsePointer =
+      typeof window !== 'undefined' &&
+      (window.matchMedia?.('(pointer: coarse)')?.matches || 'ontouchstart' in window);
+    lens.setCompactTouchMode(Boolean(isCoarsePointer && Math.min(vw, vh) < 620));
+  }
+
   private handleResize(): void {
     const vw = this.mountEl.clientWidth || window.innerWidth;
     const vh = this.mountEl.clientHeight || window.innerHeight;
@@ -485,6 +519,9 @@ export class GameApp {
 
     this.worldRoot.scale.set(this.stageScale);
     this.worldRoot.position.set(this.stageOffsetX, this.stageOffsetY);
+    if (this.activeRuntime) {
+      this.syncLensCompactMode(this.activeRuntime.lens);
+    }
   }
 
   private screenToWorld(clientX: number, clientY: number): { x: number; y: number } {
@@ -522,7 +559,11 @@ export class GameApp {
     const proximity = rt.encounters.update(dt, p, lensPos.x, lensPos.y, gameplayActive);
 
     if (gameplayActive) {
-      rt.lens.update(dt, p.lensX, p.lensY, proximity, p.draggingItem);
+      rt.lens.update(dt, p.lensX, p.lensY, proximity, p.draggingItem, {
+        rawX: p.rawX,
+        rawY: p.rawY,
+        active: p.isTouch && p.isDown,
+      });
       const hintPos = rt.encounters.getNextHintTarget();
       if (hintPos) rt.butterfly.guideTo(hintPos.x, hintPos.y);
       else rt.butterfly.hide();

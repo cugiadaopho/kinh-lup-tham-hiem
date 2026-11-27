@@ -1,4 +1,4 @@
-import { makeCanvas } from './canvasHelper';
+import { makeCanvas, sprinkleGrain } from './canvasHelper';
 
 /** Shimmering Pink-Gold Scallop Shell Treat (Màn 3: Coral Reef) */
 export function drawPearlShellCanvas(): HTMLCanvasElement {
@@ -217,31 +217,54 @@ export function drawSnowflakeCanvas(variant: number): HTMLCanvasElement {
   return c;
 }
 
-/** Sparkling Floating Crystal Ice Floe Pad (Màn 4: Arctic Hare cover) */
+/** Sparkling Floating Crystal Ice Floe Pad (Màn 4: Seal cover — faceted glacial ice) */
 export function drawIceFloeCanvas(): HTMLCanvasElement {
   const [c, ctx] = makeCanvas(280, 180);
   const cx = 140;
   const cy = 94;
-  ctx.fillStyle = 'rgba(20, 56, 84, 0.28)';
+  ctx.fillStyle = 'rgba(18, 52, 80, 0.32)';
   ctx.beginPath();
-  ctx.ellipse(cx, cy + 12, 114, 58, 0, 0, Math.PI * 2);
+  ctx.ellipse(cx + 2, cy + 14, 110, 52, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  const g = ctx.createRadialGradient(cx - 24, cy - 20, 12, cx, cy, 120);
-  g.addColorStop(0, '#ffffff');
-  g.addColorStop(0.55, '#d6f2ff');
-  g.addColorStop(1, '#85c4e6');
-  ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.moveTo(cx - 108, cy + 8);
-  ctx.quadraticCurveTo(cx - 88, cy - 52, cx - 10, cy - 58);
-  ctx.quadraticCurveTo(cx + 88, cy - 54, cx + 112, cy - 4);
-  ctx.quadraticCurveTo(cx + 95, cy + 52, cx + 8, cy + 58);
-  ctx.quadraticCurveTo(cx - 84, cy + 56, cx - 108, cy + 8);
-  ctx.closePath();
+  const traceFloe = (oy: number) => {
+    ctx.beginPath();
+    ctx.moveTo(cx - 106, cy + 6 + oy);
+    ctx.lineTo(cx - 82, cy - 36 + oy);
+    ctx.lineTo(cx - 24, cy - 54 + oy);
+    ctx.lineTo(cx + 56, cy - 48 + oy);
+    ctx.lineTo(cx + 108, cy - 10 + oy);
+    ctx.lineTo(cx + 88, cy + 36 + oy);
+    ctx.lineTo(cx + 14, cy + 52 + oy);
+    ctx.lineTo(cx - 68, cy + 44 + oy);
+    ctx.closePath();
+  };
+
+  // Lower icy thickness rim
+  ctx.fillStyle = '#5c9bc2';
+  traceFloe(8);
   ctx.fill();
-  ctx.strokeStyle = '#5a99bf';
-  ctx.lineWidth = 2.6;
+
+  const g = ctx.createLinearGradient(cx - 80, cy - 50, cx + 80, cy + 50);
+  g.addColorStop(0, '#eefaff');
+  g.addColorStop(0.5, '#c2e8fc');
+  g.addColorStop(1, '#84c2e6');
+  ctx.fillStyle = g;
+  traceFloe(0);
+  ctx.fill();
+  ctx.strokeStyle = '#4e8ab3';
+  ctx.lineWidth = 2.4;
+  ctx.stroke();
+
+  // Crisp glacial facet lines
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(cx - 72, cy - 14);
+  ctx.lineTo(cx - 12, cy - 28);
+  ctx.lineTo(cx + 52, cy - 18);
+  ctx.moveTo(cx - 12, cy - 28);
+  ctx.lineTo(cx + 8, cy + 28);
   ctx.stroke();
   return c;
 }
@@ -586,6 +609,392 @@ export function drawCloudPadCanvas(): HTMLCanvasElement {
     ctx.fillStyle = g;
     ctx.beginPath();
     ctx.arc(cx + px, cy + py, pr, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  return c;
+}
+
+/** Sun-baked Layered Desert Sandstone Rock Cover (Màn 8: Sand Gecko rub_clean cover — replaces lotus!) */
+export function drawSandstoneSlabCanvas(): HTMLCanvasElement {
+  const [c, ctx] = makeCanvas(280, 185);
+  const cx = 140;
+  const cy = 98;
+
+  ctx.fillStyle = 'rgba(72, 42, 16, 0.34)';
+  ctx.beginPath();
+  ctx.ellipse(cx + 3, cy + 20, 108, 42, 0.04, 0, Math.PI * 2);
+  ctx.fill();
+
+  const g = ctx.createLinearGradient(cx - 90, cy - 48, cx + 70, cy + 54);
+  g.addColorStop(0, '#f6d698');
+  g.addColorStop(0.45, '#d49d5a');
+  g.addColorStop(0.82, '#a46c34');
+  g.addColorStop(1, '#784a20');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(cx - 106, cy + 16);
+  ctx.lineTo(cx - 94, cy - 22);
+  ctx.lineTo(cx - 56, cy - 46);
+  ctx.lineTo(cx + 12, cy - 52);
+  ctx.lineTo(cx + 76, cy - 34);
+  ctx.lineTo(cx + 108, cy + 4);
+  ctx.lineTo(cx + 92, cy + 38);
+  ctx.lineTo(cx + 18, cy + 46);
+  ctx.lineTo(cx - 72, cy + 42);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#663c18';
+  ctx.lineWidth = 2.4;
+  ctx.stroke();
+
+  // Hand-inked sandstone strata cracks & warm highlight ridge
+  ctx.strokeStyle = 'rgba(104, 60, 24, 0.45)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(cx - 88, cy + 2);
+  ctx.lineTo(cx - 24, cy - 8);
+  ctx.lineTo(cx + 42, cy - 2);
+  ctx.lineTo(cx + 94, cy + 10);
+  ctx.moveTo(cx - 46, cy - 40);
+  ctx.lineTo(cx - 32, cy - 12);
+  ctx.moveTo(cx + 22, cy - 46);
+  ctx.lineTo(cx + 34, cy - 6);
+  ctx.stroke();
+
+  ctx.strokeStyle = 'rgba(255, 244, 210, 0.55)';
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(cx - 52, cy - 40);
+  ctx.lineTo(cx + 10, cy - 46);
+  ctx.lineTo(cx + 68, cy - 30);
+  ctx.stroke();
+  sprinkleGrain(ctx, 280, 185, 95, 0.08);
+  return c;
+}
+
+/** Sunlit Savanna Golden Reeds & Mudbank Cover (Màn 5: Elephant rub_clean cover — replaces lotus!) */
+export function drawReedsTuftCanvas(): HTMLCanvasElement {
+  const [c, ctx] = makeCanvas(280, 190);
+  const cx = 140;
+  const cy = 104;
+
+  ctx.fillStyle = 'rgba(58, 38, 16, 0.3)';
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + 18, 112, 48, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const mound = ctx.createRadialGradient(cx - 18, cy - 10, 10, cx, cy + 4, 114);
+  mound.addColorStop(0, '#d8b468');
+  mound.addColorStop(0.55, '#9d7636');
+  mound.addColorStop(1, '#5e421c');
+  ctx.fillStyle = mound;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + 6, 106, 52, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Layered tall golden-olive savanna reeds arching gently over the mudbank
+  for (let i = -5; i <= 5; i++) {
+    ctx.save();
+    ctx.translate(cx + i * 16, cy + 28);
+    ctx.rotate(i * 0.12);
+    const blade = ctx.createLinearGradient(0, 0, 0, -96);
+    blade.addColorStop(0, '#6e6a26');
+    blade.addColorStop(0.55, '#b8a23e');
+    blade.addColorStop(1, '#f0d878');
+    ctx.fillStyle = blade;
+    ctx.beginPath();
+    ctx.moveTo(-7, 4);
+    ctx.quadraticCurveTo(-2, -52, 6, -94 + Math.abs(i) * 5);
+    ctx.quadraticCurveTo(10, -44, 7, 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+  return c;
+}
+
+/** Smooth River Moss Pebble & Bamboo/Fern Pad (Màn 10 Ancient Turtle & Màn 11 Goldfish cover) */
+export function drawMossStoneCanvas(): HTMLCanvasElement {
+  const [c, ctx] = makeCanvas(280, 185);
+  const cx = 140;
+  const cy = 96;
+
+  ctx.fillStyle = 'rgba(18, 44, 34, 0.34)';
+  ctx.beginPath();
+  ctx.ellipse(cx + 2, cy + 14, 114, 56, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const rock = ctx.createRadialGradient(cx - 26, cy - 18, 12, cx, cy, 116);
+  rock.addColorStop(0, '#b5c2b6');
+  rock.addColorStop(0.55, '#768a7c');
+  rock.addColorStop(1, '#435449');
+  ctx.fillStyle = rock;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, 110, 58, -0.05, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#334238';
+  ctx.lineWidth = 2.4;
+  ctx.stroke();
+
+  // Velvety organic moss cap
+  const moss = ctx.createRadialGradient(cx - 16, cy - 22, 8, cx - 8, cy - 12, 82);
+  moss.addColorStop(0, '#a3da68');
+  moss.addColorStop(0.6, '#54963b');
+  moss.addColorStop(1, 'rgba(42, 84, 32, 0)');
+  ctx.fillStyle = moss;
+  ctx.beginPath();
+  ctx.ellipse(cx - 8, cy - 14, 88, 36, -0.1, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Two delicate floating bamboo/fern leaves resting on top
+  for (const [lx, ly, rot] of [
+    [-26, -12, -0.35],
+    [32, 10, 0.28],
+  ]) {
+    ctx.save();
+    ctx.translate(cx + lx, cy + ly);
+    ctx.rotate(rot);
+    ctx.fillStyle = '#7ac752';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 34, 11, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#3a6e26';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    ctx.restore();
+  }
+  return c;
+}
+
+/** Fluffy Winter Snow Drift Cover (Màn 4: optional snowbank cover) */
+export function drawSnowDriftCanvas(): HTMLCanvasElement {
+  const [c, ctx] = makeCanvas(280, 185);
+  const cx = 140;
+  const cy = 98;
+  ctx.fillStyle = 'rgba(46, 86, 122, 0.24)';
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + 14, 114, 52, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const g = ctx.createRadialGradient(cx - 22, cy - 22, 12, cx, cy, 120);
+  g.addColorStop(0, '#ffffff');
+  g.addColorStop(0.6, '#e6f5ff');
+  g.addColorStop(1, '#a9d2eb');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, 110, 56, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#7bb0d4';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+  return c;
+}
+
+// =========================================================================
+// Bespoke Biome-Matched Painterly X-Ray Habitats (Zero flat green ovals!)
+// =========================================================================
+
+/** Warm golden Desert Sandstone Alcove (Màn 8: Desert Tortoise & Màn 5: Lion Cub) */
+export function drawSandstoneCaveCanvas(): HTMLCanvasElement {
+  const [c, ctx] = makeCanvas(340, 320);
+  const outer = ctx.createRadialGradient(170, 160, 22, 170, 160, 152);
+  outer.addColorStop(0, '#b57b42');
+  outer.addColorStop(0.55, '#7a4b22');
+  outer.addColorStop(0.86, '#462810');
+  outer.addColorStop(1, 'rgba(68, 38, 16, 0)');
+  ctx.fillStyle = outer;
+  ctx.beginPath();
+  ctx.ellipse(170, 162, 146, 128, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const inner = ctx.createRadialGradient(170, 166, 18, 170, 166, 108);
+  inner.addColorStop(0, '#d9a466');
+  inner.addColorStop(0.68, '#8f5b2c');
+  inner.addColorStop(1, '#4d2d12');
+  ctx.fillStyle = inner;
+  ctx.beginPath();
+  ctx.ellipse(170, 166, 108, 92, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Soft sunlit sand bed
+  const sand = ctx.createRadialGradient(170, 224, 10, 170, 226, 92);
+  sand.addColorStop(0, 'rgba(246, 208, 138, 0.72)');
+  sand.addColorStop(0.65, 'rgba(196, 142, 76, 0.45)');
+  sand.addColorStop(1, 'rgba(110, 68, 28, 0)');
+  ctx.fillStyle = sand;
+  ctx.beginPath();
+  ctx.ellipse(170, 226, 90, 26, 0, 0, Math.PI * 2);
+  ctx.fill();
+  sprinkleGrain(ctx, 340, 320, 130, 0.06);
+  return c;
+}
+
+/** Deep Glacier-Blue Polar Ice Cavern (rich contrast so white Arctic animals pop cleanly!) */
+export function drawIceCaveCanvas(): HTMLCanvasElement {
+  const [c, ctx] = makeCanvas(340, 320);
+  const outer = ctx.createRadialGradient(170, 160, 20, 170, 160, 152);
+  outer.addColorStop(0, '#3e7da6');
+  outer.addColorStop(0.55, '#225278');
+  outer.addColorStop(0.86, '#12304d');
+  outer.addColorStop(1, 'rgba(18, 46, 74, 0)');
+  ctx.fillStyle = outer;
+  ctx.beginPath();
+  ctx.ellipse(170, 162, 146, 128, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const inner = ctx.createRadialGradient(170, 164, 16, 170, 164, 108);
+  inner.addColorStop(0, '#5ea1c9');
+  inner.addColorStop(0.65, '#2d6894');
+  inner.addColorStop(1, '#173a5e');
+  ctx.fillStyle = inner;
+  ctx.beginPath();
+  ctx.ellipse(170, 166, 106, 92, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Soft shaded snow bed (contrast-balanced for white fur)
+  const snow = ctx.createRadialGradient(170, 224, 10, 170, 226, 90);
+  snow.addColorStop(0, 'rgba(205, 236, 255, 0.62)');
+  snow.addColorStop(0.7, 'rgba(128, 186, 224, 0.35)');
+  snow.addColorStop(1, 'rgba(42, 92, 134, 0)');
+  ctx.fillStyle = snow;
+  ctx.beginPath();
+  ctx.ellipse(170, 226, 88, 24, 0, 0, Math.PI * 2);
+  ctx.fill();
+  return c;
+}
+
+/** Luminous Turquoise Coral Reef Grotto (Màn 3: Coral Reef) */
+export function drawCoralGrottoCanvas(): HTMLCanvasElement {
+  const [c, ctx] = makeCanvas(340, 320);
+  const outer = ctx.createRadialGradient(170, 160, 20, 170, 160, 152);
+  outer.addColorStop(0, '#3696a6');
+  outer.addColorStop(0.55, '#1d6578');
+  outer.addColorStop(0.86, '#103c4d');
+  outer.addColorStop(1, 'rgba(14, 52, 68, 0)');
+  ctx.fillStyle = outer;
+  ctx.beginPath();
+  ctx.ellipse(170, 162, 146, 128, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const inner = ctx.createRadialGradient(170, 164, 18, 170, 164, 108);
+  inner.addColorStop(0, '#72d4db');
+  inner.addColorStop(0.68, '#2b8696');
+  inner.addColorStop(1, '#144c5e');
+  ctx.fillStyle = inner;
+  ctx.beginPath();
+  ctx.ellipse(170, 166, 106, 92, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Warm ocean sandy floor
+  const sand = ctx.createRadialGradient(170, 224, 10, 170, 226, 86);
+  sand.addColorStop(0, 'rgba(248, 224, 168, 0.72)');
+  sand.addColorStop(0.7, 'rgba(202, 168, 118, 0.42)');
+  sand.addColorStop(1, 'rgba(42, 112, 124, 0)');
+  ctx.fillStyle = sand;
+  ctx.beginPath();
+  ctx.ellipse(170, 226, 86, 24, 0, 0, Math.PI * 2);
+  ctx.fill();
+  return c;
+}
+
+/** Shaded Mossy Garden / Bamboo Rock Nook (Màn 2, Màn 9, Màn 11) */
+export function drawMossDenCanvas(): HTMLCanvasElement {
+  const [c, ctx] = makeCanvas(340, 320);
+  const outer = ctx.createRadialGradient(170, 160, 20, 170, 160, 152);
+  outer.addColorStop(0, '#5a6e54');
+  outer.addColorStop(0.55, '#374736');
+  outer.addColorStop(0.86, '#1e291e');
+  outer.addColorStop(1, 'rgba(28, 38, 28, 0)');
+  ctx.fillStyle = outer;
+  ctx.beginPath();
+  ctx.ellipse(170, 162, 146, 128, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const inner = ctx.createRadialGradient(170, 164, 18, 170, 164, 106);
+  inner.addColorStop(0, '#8ba378');
+  inner.addColorStop(0.68, '#4e6346');
+  inner.addColorStop(1, '#263324');
+  ctx.fillStyle = inner;
+  ctx.beginPath();
+  ctx.ellipse(170, 166, 104, 90, 0, 0, Math.PI * 2);
+  ctx.fill();
+  sprinkleGrain(ctx, 340, 320, 115, 0.05);
+  return c;
+}
+
+/** Prehistoric Mossy Stone Cave (Màn 10: Dino Valley) */
+export function drawStoneCaveCanvas(): HTMLCanvasElement {
+  const [c, ctx] = makeCanvas(340, 320);
+  const outer = ctx.createRadialGradient(170, 160, 20, 170, 160, 152);
+  outer.addColorStop(0, '#786858');
+  outer.addColorStop(0.55, '#4d4238');
+  outer.addColorStop(0.86, '#2b241f');
+  outer.addColorStop(1, 'rgba(38, 32, 26, 0)');
+  ctx.fillStyle = outer;
+  ctx.beginPath();
+  ctx.ellipse(170, 162, 146, 128, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const inner = ctx.createRadialGradient(170, 164, 18, 170, 164, 108);
+  inner.addColorStop(0, '#a6927c');
+  inner.addColorStop(0.68, '#665648');
+  inner.addColorStop(1, '#332b24');
+  ctx.fillStyle = inner;
+  ctx.beginPath();
+  ctx.ellipse(170, 166, 106, 92, 0, 0, Math.PI * 2);
+  ctx.fill();
+  sprinkleGrain(ctx, 340, 320, 130, 0.06);
+  return c;
+}
+
+/** Dreamy Pastel Pink-Lavender Cloud Cradle (Màn 12: Cloud Kingdom) */
+export function drawCloudCushionCanvas(): HTMLCanvasElement {
+  const [c, ctx] = makeCanvas(340, 320);
+  const outer = ctx.createRadialGradient(170, 160, 18, 170, 160, 152);
+  outer.addColorStop(0, 'rgba(255, 240, 250, 0.92)');
+  outer.addColorStop(0.55, 'rgba(218, 192, 242, 0.78)');
+  outer.addColorStop(0.85, 'rgba(164, 138, 208, 0.42)');
+  outer.addColorStop(1, 'rgba(148, 122, 196, 0)');
+  ctx.fillStyle = outer;
+  ctx.beginPath();
+  ctx.ellipse(170, 162, 146, 126, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const inner = ctx.createRadialGradient(170, 170, 14, 170, 166, 104);
+  inner.addColorStop(0, 'rgba(255, 252, 255, 0.95)');
+  inner.addColorStop(0.65, 'rgba(246, 220, 244, 0.78)');
+  inner.addColorStop(1, 'rgba(186, 158, 224, 0.32)');
+  ctx.fillStyle = inner;
+  ctx.beginPath();
+  ctx.ellipse(170, 168, 104, 88, 0, 0, Math.PI * 2);
+  ctx.fill();
+  return c;
+}
+
+/** Celestial Twilight Star-Cloud Nest (Màn 12: Star Dragon) */
+export function drawStarCloudNestCanvas(): HTMLCanvasElement {
+  const [c, ctx] = makeCanvas(340, 320);
+  const outer = ctx.createRadialGradient(170, 160, 18, 170, 160, 152);
+  outer.addColorStop(0, 'rgba(162, 146, 228, 0.92)');
+  outer.addColorStop(0.55, 'rgba(110, 96, 182, 0.82)');
+  outer.addColorStop(0.86, 'rgba(66, 56, 124, 0.45)');
+  outer.addColorStop(1, 'rgba(54, 46, 108, 0)');
+  ctx.fillStyle = outer;
+  ctx.beginPath();
+  ctx.ellipse(170, 162, 146, 126, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Golden starlight motes inside twilight cloud
+  for (const [sx, sy, sr] of [
+    [108, 118, 4],
+    [232, 124, 3.5],
+    [134, 218, 3],
+    [214, 212, 4.5],
+    [172, 102, 3.5],
+  ]) {
+    ctx.fillStyle = 'rgba(255, 242, 170, 0.85)';
+    ctx.beginPath();
+    ctx.arc(sx, sy, sr, 0, Math.PI * 2);
     ctx.fill();
   }
   return c;

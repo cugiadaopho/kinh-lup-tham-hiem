@@ -8,6 +8,8 @@ import type { AnimalId, BiomeId, StickerId } from './EventBus';
 export interface BiomeProgress {
   rescuedAnimals: AnimalId[];
   nightLit: boolean;
+  /** Persistent ecological hiding-spot variant seed (increments when player taps Replay/Shuffle!) */
+  variantSeed?: number;
 }
 
 export interface SaveState {

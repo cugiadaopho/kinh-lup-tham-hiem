@@ -284,10 +284,25 @@ export function drawOakHollowCanvas(): HTMLCanvasElement {
   ctx.ellipse(160, 166, 98, 96, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.fillStyle = '#4e7c32';
+  // Warm wood floor & soft bark grain (replaces flat green ellipse!)
+  const floor = ctx.createRadialGradient(160, 224, 12, 160, 226, 86);
+  floor.addColorStop(0, 'rgba(176, 126, 72, 0.72)');
+  floor.addColorStop(0.65, 'rgba(98, 62, 28, 0.55)');
+  floor.addColorStop(1, 'rgba(46, 26, 12, 0)');
+  ctx.fillStyle = floor;
   ctx.beginPath();
-  ctx.ellipse(160, 232, 74, 20, 0, 0, Math.PI * 2);
+  ctx.ellipse(160, 226, 82, 24, 0, 0, Math.PI * 2);
   ctx.fill();
+
+  ctx.strokeStyle = 'rgba(218, 174, 114, 0.22)';
+  ctx.lineWidth = 2.2;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 6; i++) {
+    const r = 74 + i * 9;
+    ctx.beginPath();
+    ctx.arc(160, 166, r, Math.PI * 0.92, Math.PI * 1.48);
+    ctx.stroke();
+  }
   sprinkleGrain(ctx, 320, 320, 120, 0.05);
   return c;
 }
@@ -651,10 +666,26 @@ export function drawSnailHollowCanvas(): HTMLCanvasElement {
   ctx.ellipse(160, 166, 96, 90, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.fillStyle = '#538236';
+  // Soft warm sunlit stone & pebble floor (no jarring flat green oval!)
+  const ledge = ctx.createRadialGradient(160, 224, 10, 160, 226, 84);
+  ledge.addColorStop(0, 'rgba(196, 168, 128, 0.65)');
+  ledge.addColorStop(0.65, 'rgba(122, 98, 72, 0.45)');
+  ledge.addColorStop(1, 'rgba(54, 44, 32, 0)');
+  ctx.fillStyle = ledge;
   ctx.beginPath();
-  ctx.ellipse(160, 228, 72, 18, 0, 0, Math.PI * 2);
+  ctx.ellipse(160, 226, 82, 22, 0, 0, Math.PI * 2);
   ctx.fill();
+
+  for (const [px, py, rx, ry] of [
+    [118, 226, 9, 5],
+    [198, 222, 11, 6],
+    [152, 234, 8, 4.5],
+  ]) {
+    ctx.fillStyle = 'rgba(210, 190, 158, 0.35)';
+    ctx.beginPath();
+    ctx.ellipse(px, py, rx, ry, 0.15, 0, Math.PI * 2);
+    ctx.fill();
+  }
   sprinkleGrain(ctx, 320, 320, 110, 0.05);
   return c;
 }

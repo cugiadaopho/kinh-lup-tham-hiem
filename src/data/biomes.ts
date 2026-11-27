@@ -16,6 +16,7 @@ import type { AnimalConfig, BiomeConfig, ChapterConfig } from './types';
 
 export * from './languages';
 export * from './types';
+export * from './biomeVariants';
 
 /** All 3 Storybook Archipelago Chapters (4 Worlds per Chapter = 12 Worlds / 72 Animals!) */
 export const CHAPTERS: ChapterConfig[] = [

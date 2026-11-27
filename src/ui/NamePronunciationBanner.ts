@@ -100,13 +100,15 @@ export class NamePronunciationBanner extends Container {
       badge.roundRect(-halfW + 14, -16, 40, 32, 16).fill({ color: meta.badgeColor });
       wrap.addChild(badge);
 
-      const codeText = new Text({ text: meta.shortLabel, style: badgeStyle });
+      const textRes = Math.max(2, Math.min(window.devicePixelRatio || 1, 3));
+      const codeText = new Text({ text: meta.shortLabel, style: badgeStyle, resolution: textRes });
       codeText.anchor.set(0.5);
       codeText.position.set(-halfW + 34, 0);
       wrap.addChild(codeText);
 
       const label = new Text({
         text: '',
+        resolution: textRes,
         style: new TextStyle({
           fontFamily: '"Segoe UI", "Nunito", "Noto Sans CJK JP", "Malgun Gothic", system-ui, sans-serif',
           fontSize: 26,

@@ -20,6 +20,7 @@ import {
 } from '../data/biomes';
 import { LivingAnimalRig } from '../visuals/LivingAnimals';
 import type { PainterlyTextures } from '../visuals/PainterlyTextures';
+import { canvasToHiDpiTexture, makeCanvas } from '../visuals/textures/canvasHelper';
 
 interface GuideLangRow {
   lang: LangCode;
@@ -29,10 +30,7 @@ interface GuideLangRow {
 }
 
 function makeParchmentBookTexture(): Texture {
-  const c = document.createElement('canvas');
-  c.width = 1140;
-  c.height = 680;
-  const ctx = c.getContext('2d')!;
+  const [c, ctx] = makeCanvas(1140, 680);
 
   ctx.fillStyle = 'rgba(12, 20, 10, 0.5)';
   ctx.beginPath();
@@ -80,7 +78,7 @@ function makeParchmentBookTexture(): Texture {
   ctx.strokeRect(72, 74, 464, 528);
   ctx.strokeRect(604, 74, 464, 528);
 
-  return Texture.from(c);
+  return canvasToHiDpiTexture(c);
 }
 
 /**
@@ -265,13 +263,15 @@ export class LivingFieldGuide extends Container {
       badge.roundRect(-168, -13, 36, 26, 13).fill({ color: meta.badgeColor });
       wrap.addChild(badge);
 
-      const code = new Text({ text: meta.shortLabel, style: codeStyle });
+      const textRes = Math.max(2, Math.min(window.devicePixelRatio || 1, 3));
+      const code = new Text({ text: meta.shortLabel, style: codeStyle, resolution: textRes });
       code.anchor.set(0.5);
       code.position.set(-150, 0);
       wrap.addChild(code);
 
       const text = new Text({
         text: '',
+        resolution: textRes,
         style: new TextStyle({
           fontFamily: '"Segoe UI", "Nunito", "Noto Sans CJK JP", "Malgun Gothic", system-ui, sans-serif',
           fontSize: isTriple ? 21 : 24,

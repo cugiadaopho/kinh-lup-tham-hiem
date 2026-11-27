@@ -22,6 +22,8 @@ export class ParallaxBiome extends Container {
   readonly midSurfaceLayer = new Container();
   readonly xrayWorldLayer = new Container();
   readonly rescuedCampLayer = new Container();
+  /** Dedicated interactive props layer ALWAYS above rescuedCampLayer so camp animals never obscure food/props! */
+  readonly interactivePropsLayer = new Container();
   readonly atmosphereLayer = new Container();
   readonly foregroundLayer = new Container();
 
@@ -53,6 +55,7 @@ export class ParallaxBiome extends Container {
       this.midSurfaceLayer,
       this.xrayWorldLayer,
       this.rescuedCampLayer,
+      this.interactivePropsLayer,
       this.atmosphereLayer,
       this.foregroundLayer,
     );
@@ -148,40 +151,41 @@ export class ParallaxBiome extends Container {
 
   /** Builds each animal's X-Ray habitat dynamically from `AnimalConfig.xrayHabitat` */
   private buildXRayUnderworld(): void {
+    const canopyGlowTint: Record<string, string> = {
+      desert: '#8F622C',
+      savanna: '#7E5E24',
+      snow: '#5489AD',
+      coral: '#1F7B8F',
+      cloud: '#B99CE0',
+      farm: '#4D7B32',
+    };
+    const canopyHex = canopyGlowTint[this.biome.id] ?? '#2B5228';
+
     for (const a of this.biome.animals) {
-      if (a.xrayHabitat === 'burrow') {
-        const sp = new Sprite(this.textures.getRabbitBurrow());
-        sp.anchor.set(0.5);
-        sp.position.set(a.hideX, a.hideY);
-        this.xrayWorldLayer.addChild(sp);
-      } else if (a.xrayHabitat === 'oak_hollow') {
-        const sp = new Sprite(this.textures.getOakHollow());
-        sp.anchor.set(0.5);
-        sp.position.set(a.hideX, a.hideY);
-        this.xrayWorldLayer.addChild(sp);
-      } else if (a.xrayHabitat === 'snail_shell') {
-        const sp = new Sprite(this.textures.getSnailHollow());
+      const habitatTex = this.textures.getXRayHabitat(a.xrayHabitat);
+      if (habitatTex) {
+        const sp = new Sprite(habitatTex);
         sp.anchor.set(0.5);
         sp.position.set(a.hideX, a.hideY);
         this.xrayWorldLayer.addChild(sp);
       } else if (a.xrayHabitat === 'leaf_nest') {
         const nest = new Graphics();
-        nest.ellipse(a.hideX, a.hideY + 4, 128, 76).fill({ color: 0x472d16, alpha: 0.92 });
-        nest.ellipse(a.hideX, a.hideY + 8, 102, 58).fill({ color: 0x6d4724, alpha: 0.88 });
+        nest.ellipse(a.hideX, a.hideY + 4, 128, 76).fill({ color: 0x472d16, alpha: 0.9 });
+        nest.ellipse(a.hideX, a.hideY + 8, 102, 58).fill({ color: 0x6d4724, alpha: 0.84 });
         this.xrayWorldLayer.addChild(nest);
       } else if (a.xrayHabitat === 'water') {
         const under = new Graphics();
-        under.ellipse(a.hideX, a.hideY + 5, 165, 92).fill({ color: 0x206b70, alpha: 0.92 });
-        under.ellipse(a.hideX, a.hideY, 130, 68).fill({ color: 0x399896, alpha: 0.86 });
+        under.ellipse(a.hideX, a.hideY + 5, 165, 92).fill({ color: 0x206b70, alpha: 0.9 });
+        under.ellipse(a.hideX, a.hideY, 130, 68).fill({ color: 0x399896, alpha: 0.84 });
         under.circle(a.hideX - 65, a.hideY + 40, 10).fill({ color: 0x7acbc0, alpha: 0.5 });
         under.circle(a.hideX + 60, a.hideY + 35, 12).fill({ color: 0x7acbc0, alpha: 0.48 });
         this.xrayWorldLayer.addChild(under);
       } else {
-        // Soft misty forest/blossom canopy vignette (no harsh circular edges!)
-        const glow = new Sprite(this.textures.getGlow('#2B5228', 310));
+        // Soft biome-tinted misty canopy/sky vignette (no harsh circular edges!)
+        const glow = new Sprite(this.textures.getGlow(canopyHex, 310));
         glow.anchor.set(0.5);
         glow.position.set(a.hideX, a.hideY);
-        glow.alpha = 0.86;
+        glow.alpha = 0.78;
         this.xrayWorldLayer.addChild(glow);
       }
     }
