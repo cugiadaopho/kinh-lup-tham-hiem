@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="theme-color" content="#2d4c25" />
+    <meta
+      name="description"
+      content="Trò chơi thám hiểm thiên nhiên 2D tả thực sống động bằng Kính Lúp X-Quang kèm phát âm song ngữ Việt – Anh dễ thương cho bé 4–5 tuổi."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Kính Lúp Thám Hiểm — Peekaboo Explorer" />
+    <meta
+      property="og:description"
+      content="Bé dùng 1 ngón tay soi Kính Lúp X-Quang khám phá 12 thế giới, 72 loài sinh vật sống động & học phát âm 8 ngôn ngữ dễ thương!"
+    />
+    <meta property="og:image" content="./icons/og-preview.jpg" />
+    <link rel="apple-touch-icon" href="./icons/icon-512.png" />
+    <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <title>Kính Lúp Thám Hiểm — Peekaboo Explorer</title>
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+        -webkit-touch-callout: none;
+        -webkit-user-select: none;
+        user-select: none;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        overscroll-behavior: none;
+        background: #1b2f19;
+        touch-action: none;
+        font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      }
+
+      #game-root {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        touch-action: none;
+      }
+
+      #game-root canvas {
+        display: block;
+        width: 100% !important;
+        height: 100% !important;
+        touch-action: none;
+      }
+
+      /* Wordless Landscape Guard for Portrait Phones */
+      #landscape-guard {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 900;
+        background: radial-gradient(circle at 50% 42%, #3a5f2f 0%, #1d3218 100%);
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        gap: 20px;
+      }
+
+      @media (orientation: portrait) and (max-width: 767px) {
+        #landscape-guard {
+          display: flex;
+        }
+      }
+
+      .rotate-phone-icon {
+        width: 112px;
+        height: 112px;
+        border-radius: 28px;
+        background: rgba(245, 236, 215, 0.12);
+        border: 3px solid rgba(246, 213, 142, 0.55);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        animation: gentle-rotate 2.4s ease-in-out infinite;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+      }
+
+      @keyframes gentle-rotate {
+        0%,
+        20% {
+          transform: rotate(0deg) scale(1);
+        }
+        55%,
+        80% {
+          transform: rotate(-90deg) scale(1.06);
+        }
+        100% {
+          transform: rotate(0deg) scale(1);
+        }
+      }
+
+      /* Parental Gate & Parent Panel (text only inside Adult Area!) */
+      #parent-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 950;
+        background: rgba(18, 29, 15, 0.72);
+        backdrop-filter: blur(8px);
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+      }
+
+      #parent-overlay.open {
+        display: flex;
+      }
+
+      .parchment-card {
+        width: min(500px, 95vw);
+        max-height: 92vh;
+        overflow-y: auto;
+        background: linear-gradient(165deg, #fbf4e3 0%, #efe2c4 100%);
+        border: 4px solid #8a5e34;
+        border-radius: 24px;
+        padding: 22px 22px;
+        color: #3f2814;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5), inset 0 0 0 2px rgba(255, 250, 235, 0.65);
+        text-align: center;
+      }
+
+      .parchment-card h2 {
+        margin: 0 0 8px;
+        font-size: 20px;
+        color: #4b2d12;
+      }
+
+      .parchment-card p {
+        margin: 0 0 18px;
+        font-size: 14px;
+        line-height: 1.5;
+        color: #6b4928;
+      }
+
+      .math-question {
+        font-size: 32px;
+        font-weight: 800;
+        color: #3d5c28;
+        letter-spacing: 1px;
+        margin: 10px 0 18px;
+      }
+
+      .answer-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+        margin-bottom: 16px;
+      }
+
+      .wood-btn {
+        appearance: none;
+        border: 2px solid #6b4423;
+        background: linear-gradient(180deg, #b9834d 0%, #8c5a2c 100%);
+        color: #fffaf0;
+        font-size: 17px;
+        font-weight: 700;
+        padding: 12px 14px;
+        border-radius: 14px;
+        cursor: pointer;
+        box-shadow: 0 4px 0 #593618, 0 6px 12px rgba(0, 0, 0, 0.22);
+        transition: transform 0.1s ease, filter 0.15s ease;
+      }
+
+      .wood-btn:active {
+        transform: translateY(3px);
+        box-shadow: 0 1px 0 #593618;
+      }
+
+      .wood-btn.secondary {
+        background: linear-gradient(180deg, #6b8d4c 0%, #486931 100%);
+        border-color: #324a20;
+        box-shadow: 0 4px 0 #263918;
+      }
+
+      .wood-btn.ghost {
+        background: transparent;
+        color: #6b4423;
+        border: 2px solid rgba(107, 68, 35, 0.45);
+        box-shadow: none;
+        font-size: 14px;
+        padding: 9px 14px;
+      }
+
+      .parent-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-top: 12px;
+      }
+
+      .gate-error {
+        color: #b43b2a;
+        font-size: 13px;
+        min-height: 18px;
+        margin-bottom: 8px;
+        font-weight: 600;
+      }
+
+      /* Multi-Language Selector inside Adult Parental Settings */
+      .lang-section {
+        background: rgba(138, 94, 52, 0.08);
+        border: 2px solid rgba(138, 94, 52, 0.28);
+        border-radius: 16px;
+        padding: 12px;
+        margin-bottom: 14px;
+        text-align: left;
+      }
+
+      .lang-section-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 14px;
+        font-weight: 800;
+        color: #4b2d12;
+        margin-bottom: 10px;
+      }
+
+      .lang-counter {
+        background: #486931;
+        color: #fffaf0;
+        font-size: 12px;
+        padding: 3px 10px;
+        border-radius: 999px;
+      }
+
+      .lang-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
+      }
+
+      .lang-chip {
+        appearance: none;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 10px;
+        border-radius: 12px;
+        border: 2px solid rgba(107, 68, 35, 0.35);
+        background: #faf2df;
+        color: #442810;
+        cursor: pointer;
+        text-align: left;
+        position: relative;
+        transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+      }
+
+      .lang-chip:active {
+        transform: scale(0.97);
+      }
+
+      .lang-chip.selected {
+        background: linear-gradient(180deg, #fff6cf 0%, #f6e19b 100%);
+        border-color: #c9811e;
+        box-shadow: 0 2px 6px rgba(168, 106, 20, 0.22);
+      }
+
+      .lang-chip.dimmed {
+        opacity: 0.55;
+      }
+
+      .lang-flag {
+        font-size: 20px;
+        line-height: 1;
+      }
+
+      .lang-titles {
+        display: flex;
+        flex-direction: column;
+        line-height: 1.15;
+      }
+
+      .lang-titles strong {
+        font-size: 13px;
+      }
+
+      .lang-titles small {
+        font-size: 11px;
+        color: #775534;
+      }
+
+      .lang-order {
+        position: absolute;
+        top: 6px;
+        right: 7px;
+        width: 20px;
+        height: 20px;
+        border-radius: 999px;
+        background: #486931;
+        color: #fffaf0;
+        font-size: 11px;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .lang-hint {
+        margin-top: 8px;
+        font-size: 12px;
+        color: #7a522a;
+        line-height: 1.35;
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="game-root" aria-label="Kính Lúp Thám Hiểm"></div>
+
+    <!-- Wordless Portrait Guard for Small Mobile Screens -->
+    <div id="landscape-guard" aria-hidden="true">
+      <div class="rotate-phone-icon">
+        <svg width="56" height="56" viewBox="0 0 64 64" fill="none">
+          <rect
+            x="18"
+            y="8"
+            width="28"
+            height="48"
+            rx="6"
+            stroke="#F6D58E"
+            stroke-width="3.5"
+            fill="rgba(246,213,142,0.12)"
+          />
+          <circle cx="32" cy="49" r="2.5" fill="#F6D58E" />
+          <path
+            d="M8 32C8 20 15 11 26 8"
+            stroke="#A5D97A"
+            stroke-width="3"
+            stroke-linecap="round"
+            stroke-dasharray="4 4"
+          />
+        </svg>
+      </div>
+    </div>
+
+    <!-- Parental Gate & Parent Settings Modal (only area with text) -->
+    <div id="parent-overlay" role="dialog" aria-modal="true">
+      <div class="parchment-card" id="parent-card-body"></div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

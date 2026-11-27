@@ -1,0 +1,21 @@
+{
+  "name": "kinh-lup-tham-hiem",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Kính Lúp Thám Hiểm (Peekaboo Explorer) — Web-First 2D Interactive Nature Game for Ages 4–5 (PixiJS 8 + TypeScript + Capacitor-ready)",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "pixi.js": "^8.9.2"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.2",
+    "vite": "^6.2.0",
+    "vitest": "^5.1.2"
+  }
+}

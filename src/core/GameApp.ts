@@ -1,0 +1,538 @@
+import { Application, Container, Graphics, Texture } from 'pixi.js';
+import { BilingualSpeechEngine } from '../audio/BilingualSpeechEngine';
+import { FoleyAudioEngine } from '../audio/FoleyAudioEngine';
+import {
+  WORLD_HEIGHT,
+  WORLD_WIDTH,
+  getBiomeById,
+  normalizeSelectedLanguages,
+  type BiomeConfig,
+  type LangCode,
+} from '../data/biomes';
+import { ButterflyHint } from '../gameplay/ButterflyHint';
+import { BiomeEncounters } from '../gameplay/BiomeEncounters';
+import { StarlightLantern } from '../gameplay/StarlightLantern';
+import { UnifiedInput } from '../input/UnifiedInput';
+import { DiegeticHUD } from '../ui/DiegeticHUD';
+import { LivingFieldGuide } from '../ui/LivingFieldGuide';
+import { NamePronunciationBanner } from '../ui/NamePronunciationBanner';
+import { ParentalGateModal } from '../ui/ParentalGateModal';
+import { PainterlyTextures } from '../visuals/PainterlyTextures';
+import { ParallaxBiome } from '../visuals/ParallaxBiome';
+import { StoryIntroOverlay } from '../visuals/StoryIntroOverlay';
+import { WorldMapScene } from '../visuals/WorldMapScene';
+import { XRayLensController } from '../visuals/XRayLensController';
+import { BiomeAssetLoader, type LoadedBiomeAssets } from './BiomeAssetLoader';
+import { EventBus, type AnimalId, type BiomeId, type StickerId } from './EventBus';
+import {
+  createPlatformAdapter,
+  getBiomeProgress,
+  type IPlatformAdapter,
+  type SaveState,
+} from './PlatformAdapter';
+
+interface ActiveBiomeRuntime {
+  biome: BiomeConfig;
+  loaded: LoadedBiomeAssets;
+  parallax: ParallaxBiome;
+  lens: XRayLensController;
+  lantern: StarlightLantern;
+  encounters: BiomeEncounters;
+  butterfly: ButterflyHint;
+  hud: DiegeticHUD;
+  nameBanner: NamePronunciationBanner;
+  intro: StoryIntroOverlay;
+}
+
+/**
+ * Multi-Biome Lazy-Loading Game Application:
+ * - Instant boot: loads ONLY World Map (`world_map_bg.webp` ~191 KB)
+ * - Entering any Biome: streams ONLY that Biome's WebP art + 14 cute neural voiceovers while cloud veil zooms in
+ * - Returning to World Map / switching Biomes: unmounts Pixi scene graph & calls `Assets.unload()` to keep GPU VRAM flat!
+ */
+export class GameApp {
+  private app!: Application;
+  private worldRoot = new Container();
+  private activeBiomeRoot = new Container();
+
+  private bus = new EventBus();
+  private platform: IPlatformAdapter = createPlatformAdapter();
+  private loader = new BiomeAssetLoader();
+  private save: SaveState;
+  private audio = new FoleyAudioEngine();
+  private speech = new BilingualSpeechEngine(() => this.audio.getContext());
+  private textures = new PainterlyTextures();
+
+  private input!: UnifiedInput;
+  private worldMap!: WorldMapScene;
+  private fieldGuide!: LivingFieldGuide;
+  private parentModal!: ParentalGateModal;
+
+  private activeRuntime: ActiveBiomeRuntime | null = null;
+  private activeScene: 'world_map' | 'biome' = 'world_map';
+  private lastBiomeId: BiomeId = 'forest';
+  private isSwitchingBiome = false;
+
+  private stageScale = 1;
+  private stageOffsetX = 0;
+  private stageOffsetY = 0;
+  private pausedByModal = false;
+
+  constructor(private mountEl: HTMLElement) {
+    this.save = this.platform.loadSave();
+  }
+
+  async init(): Promise<void> {
+    this.app = new Application();
+    await this.app.init({
+      resizeTo: this.mountEl,
+      preference: 'webgl',
+      resolution: Math.min(window.devicePixelRatio || 1, 2),
+      autoDensity: true,
+      antialias: true,
+      backgroundColor: 0x1b2f19,
+    });
+
+    this.mountEl.appendChild(this.app.canvas);
+    this.app.stage.addChild(this.worldRoot);
+
+    // Clip storybook viewport cleanly to 1600x900 so parallax & sunbeams never spill into letterbox bars!
+    const viewportClip = new Graphics();
+    viewportClip.rect(0, 0, WORLD_WIDTH, WORLD_HEIGHT).fill({ color: 0xffffff });
+    this.worldRoot.addChild(viewportClip);
+    this.worldRoot.mask = viewportClip;
+
+    this.audio.setMuted(this.save.muted);
+    this.speech.setMuted(this.save.muted);
+    this.speech.setSelectedLanguages(this.save.selectedLanguages);
+
+    // 1. Instant Boot: load ONLY Chapter 1 World Map artwork (~191 KB)!
+    const worldMapBg = await this.loader.loadWorldMap(1);
+
+    // 2. Unified Input (Desktop Mouse + Mobile Offset Touch + Palm Rejection)
+    this.input = new UnifiedInput(
+      this.app.canvas,
+      (clientX, clientY) => this.screenToWorld(clientX, clientY),
+      () => this.audio.unlock(),
+    );
+
+    // 3. Container where whichever Biome is active gets mounted lazily
+    this.worldRoot.addChild(this.activeBiomeRoot);
+    this.activeBiomeRoot.visible = false;
+
+    // 4. Hand-Painted 3-Chapter / 12-World Archipelago World Map (Entry Scene!)
+    this.worldMap = new WorldMapScene(
+      worldMapBg,
+      this.textures,
+      this.audio,
+      this.platform,
+      (chapterId) => this.loader.loadWorldMap(chapterId),
+      (biomeId) => this.enterBiome(biomeId),
+      () => this.openFieldGuide(),
+      () => this.openParentGate(),
+    );
+    this.worldMap.syncProgress(this.save);
+    this.worldRoot.addChild(this.worldMap);
+
+    // 5. Shared Multi-Biome Living Field Guide Sketchbook (accessible from World Map & every Biome!)
+    this.fieldGuide = new LivingFieldGuide(
+      (id) => this.getCachedAnimalTexture(id),
+      this.textures,
+      this.audio,
+      this.speech,
+      this.platform,
+      () => {
+        this.speech.stop();
+        if (this.activeScene === 'biome' && this.activeRuntime) {
+          this.activeRuntime.lens.setActive(!this.activeRuntime.intro.isBlockingGameplay());
+        }
+      },
+      (animalId, stickers) => this.saveAnimalStickers(animalId, stickers),
+    );
+    this.worldRoot.addChild(this.fieldGuide);
+
+    // 6. Adult Parental Gate Modal
+    this.parentModal = new ParentalGateModal(
+      () => this.audio.isMuted(),
+      () => this.speech.getSelectedLanguages(),
+      () => {
+        const next = !this.audio.isMuted();
+        this.audio.setMuted(next);
+        this.speech.setMuted(next);
+        this.save.muted = next;
+        this.platform.persistSave(this.save);
+      },
+      (nextLangs: LangCode[]) => {
+        const normalized = normalizeSelectedLanguages(nextLangs);
+        this.speech.setSelectedLanguages(normalized);
+        this.save.selectedLanguages = normalized;
+        this.platform.persistSave(this.save);
+        if (this.activeRuntime) {
+          this.activeRuntime.nameBanner.setLanguages(normalized);
+          this.speech.preloadBiomeVoices(this.activeRuntime.biome);
+        }
+      },
+      () => this.resetAdventure(),
+      () => {
+        this.pausedByModal = false;
+      },
+    );
+
+    this.wireEvents();
+    this.bindAppLifecycle();
+
+    this.handleResize();
+    window.addEventListener('resize', () => this.handleResize());
+
+    this.app.ticker.add((ticker) => {
+      const dt = Math.min(0.05, ticker.deltaMS / 1000);
+      this.tick(dt);
+    });
+  }
+
+  /** Mobile & Browser Lifecycle: suspend audio & render loop immediately when backgrounded */
+  private bindAppLifecycle(): void {
+    this.platform.onLifecycleChange?.((isActive) => {
+      if (!isActive) {
+        this.speech.stop();
+        this.audio.suspendForBackground();
+        this.app.ticker.stop();
+      } else {
+        this.audio.resumeFromBackground();
+        if (!this.app.ticker.started) {
+          this.app.ticker.start();
+        }
+      }
+    });
+  }
+
+  private getCachedAnimalTexture(id: AnimalId): Texture | undefined {
+    return this.activeRuntime?.loaded.animalTextures[id];
+  }
+
+  private async enterBiome(biomeId: BiomeId): Promise<void> {
+    if (this.isSwitchingBiome) return;
+    this.isSwitchingBiome = true;
+
+    try {
+      const biome = getBiomeById(biomeId);
+      this.lastBiomeId = biome.id;
+
+      // Cleanly tear down previous biome display tree before swapping GPU textures
+      this.unmountActiveBiome();
+
+      // Lazy-load ONLY this biome's WebP backdrop + 6 animals + 14 cute neural voiceovers!
+      const loaded = await this.loader.loadBiome(biome);
+      this.speech.preloadBiomeVoices(biome);
+      this.audio.setActiveBiomeAnimals(biome.animals);
+
+      const parallax = new ParallaxBiome(biome, this.textures, loaded.bgTexture);
+      this.activeBiomeRoot.addChild(parallax);
+
+      const lens = new XRayLensController(this.textures);
+      this.activeBiomeRoot.addChild(lens.maskGraphic);
+      parallax.xrayWorldLayer.mask = lens.maskGraphic;
+      parallax.xrayWorldLayer.addChild(lens.xrayTorchLight);
+
+      const lantern = new StarlightLantern(biome, this.textures, (instrumentId) => {
+        this.audio.unlock();
+        const on = this.audio.toggleCampStem(instrumentId);
+        this.audio.playWoodClick(instrumentId === 'mushroom' ? biome.mushroomPos.x : biome.chimePos.x);
+        this.platform.triggerHaptic('pop');
+        return on;
+      });
+      parallax.midSurfaceLayer.addChild(lantern);
+
+      const encounters = new BiomeEncounters(
+        biome,
+        parallax.midSurfaceLayer,
+        parallax.xrayWorldLayer,
+        parallax.rescuedCampLayer,
+        loaded.animalTextures,
+        this.textures,
+        this.audio,
+        this.platform,
+        this.bus,
+        (id) => this.handleCampAnimalTap(id),
+      );
+
+      // Keep torchlight above all X-Ray rigs
+      parallax.xrayWorldLayer.setChildIndex(
+        lens.xrayTorchLight,
+        parallax.xrayWorldLayer.children.length - 1,
+      );
+
+      const butterfly = new ButterflyHint(this.textures);
+      this.activeBiomeRoot.addChild(butterfly);
+      this.activeBiomeRoot.addChild(lens);
+
+      const hud = new DiegeticHUD(
+        biome,
+        loaded.animalTextures,
+        this.textures,
+        () => this.returnToWorldMap(),
+        (focus) => this.openFieldGuide(focus),
+        () => this.openParentGate(),
+        (id) => {
+          this.audio.playCameraShutter();
+          this.openFieldGuide(id);
+        },
+      );
+      this.activeBiomeRoot.addChild(hud);
+
+      const nameBanner = new NamePronunciationBanner(this.save.selectedLanguages, (id, lang) => {
+        this.audio.unlock();
+        this.activeRuntime?.encounters.getCampRig(id)?.triggerHop();
+        this.platform.triggerHaptic('pop');
+        this.speech.speakSingle(
+          id,
+          lang,
+          (l) => this.activeRuntime?.nameBanner.setSpeakingLang(l),
+          () => this.activeRuntime?.nameBanner.setSpeakingLang(null),
+        );
+      });
+      this.activeBiomeRoot.addChild(nameBanner);
+
+      const intro = new StoryIntroOverlay(
+        biome,
+        this.textures,
+        () => {
+          this.audio.unlock();
+          this.audio.playWoodClick(800);
+          this.audio.playWindWhoosh();
+          this.platform.triggerHaptic('pop');
+        },
+        () => {
+          lens.setActive(true);
+          lens.snapTo(WORLD_WIDTH * 0.5, WORLD_HEIGHT * 0.56);
+        },
+      );
+      this.activeBiomeRoot.addChild(intro);
+
+      this.activeRuntime = {
+        biome,
+        loaded,
+        parallax,
+        lens,
+        lantern,
+        encounters,
+        butterfly,
+        hud,
+        nameBanner,
+        intro,
+      };
+
+      // Restore saved progress for THIS specific biome
+      const progress = getBiomeProgress(this.save, biome.id);
+      if (progress.rescuedAnimals.length > 0) {
+        intro.skipImmediately();
+        encounters.restoreRescued(progress.rescuedAnimals, this.save.animalStickers);
+        parallax.setRescuedCount(progress.rescuedAnimals.length);
+        hud.syncRescued(progress.rescuedAnimals);
+        lantern.setLitCount(progress.rescuedAnimals.length, progress.nightLit);
+        lens.setActive(true);
+        lens.snapTo(WORLD_WIDTH * 0.5, WORLD_HEIGHT * 0.54);
+        if (progress.nightLit) {
+          parallax.setNightAmount(1);
+          this.audio.enableCampOrchestra(true);
+        }
+      } else {
+        lens.setActive(false);
+        intro.resetToWaiting();
+      }
+
+      this.activeScene = 'biome';
+      this.activeBiomeRoot.visible = true;
+    } finally {
+      this.isSwitchingBiome = false;
+    }
+  }
+
+  private unmountActiveBiome(): void {
+    this.audio.enableCampOrchestra(false);
+    if (this.activeRuntime) {
+      this.activeRuntime.parallax.xrayWorldLayer.mask = null;
+      this.activeRuntime = null;
+    }
+    const children = this.activeBiomeRoot.removeChildren();
+    for (const child of children) {
+      child.destroy({ children: true, texture: false });
+    }
+  }
+
+  private returnToWorldMap(): void {
+    this.speech.clearVoiceBuffers();
+    this.audio.playWoodClick(100);
+    this.activeScene = 'world_map';
+    this.activeBiomeRoot.visible = false;
+    this.unmountActiveBiome();
+    // Free active biome GPU textures cleanly when returning to World Map!
+    void this.loader.unloadActiveBiome();
+    this.worldMap.syncProgress(this.save);
+    this.worldMap.showFromBiome();
+  }
+
+  private wireEvents(): void {
+    this.bus.on('sun:progress', ({ nightAmount }) => {
+      this.activeRuntime?.parallax.setNightAmount(nightAmount);
+    });
+
+    this.bus.on('animal:rescued', ({ biomeId, id, worldX, worldY }) => {
+      const runtime = this.activeRuntime;
+      if (!runtime || runtime.biome.id !== biomeId) return;
+
+      const progress = getBiomeProgress(this.save, biomeId);
+      if (!progress.rescuedAnimals.includes(id)) {
+        progress.rescuedAnimals.push(id);
+      }
+
+      const climaxAnimal = runtime.biome.animals.find((a) => a.interaction === 'sky_climax');
+      const isFinale =
+        progress.rescuedAnimals.length >= runtime.biome.animals.length ||
+        (climaxAnimal !== undefined && climaxAnimal.id === id);
+
+      if (isFinale) {
+        progress.nightLit = true;
+      }
+      this.platform.persistSave(this.save);
+
+      runtime.parallax.setRescuedCount(progress.rescuedAnimals.length);
+      runtime.hud.syncRescued(progress.rescuedAnimals);
+      this.worldMap.syncProgress(this.save);
+      runtime.hud.celebrateRescue(id);
+
+      // Show Storybook Bilingual Name Banner & auto-pronounce Vietnamese -> English!
+      runtime.nameBanner.showAnimal(id);
+      window.setTimeout(() => {
+        if (!this.fieldGuide.isShowing() && this.activeRuntime === runtime) {
+          this.speech.speakRescued(id, (lang) => runtime.nameBanner.setSpeakingLang(lang));
+        }
+      }, 360);
+
+      runtime.lantern.flyShardFrom(worldX, worldY, () => {
+        if (this.activeRuntime !== runtime) return;
+        const count = progress.rescuedAnimals.length;
+        runtime.lantern.setLitCount(count, progress.nightLit);
+        if (isFinale) {
+          runtime.parallax.setNightAmount(1);
+          this.audio.playLanternGrandBloom();
+          this.audio.enableCampOrchestra(true);
+          for (const aid of progress.rescuedAnimals) {
+            runtime.encounters.getCampRig(aid)?.setDanceMode(true);
+          }
+          window.setTimeout(() => {
+            if (
+              !this.fieldGuide.isShowing() &&
+              this.activeScene === 'biome' &&
+              this.activeRuntime === runtime
+            ) {
+              this.speech.speakCelebration(runtime.biome.celebrateClipKey);
+            }
+          }, 2600);
+        }
+      });
+    });
+  }
+
+  private handleCampAnimalTap(id: AnimalId): void {
+    const runtime = this.activeRuntime;
+    if (!runtime) return;
+    const progress = getBiomeProgress(this.save, runtime.biome.id);
+    if (progress.nightLit) {
+      const on = this.audio.toggleCampStem(id);
+      const rig = runtime.encounters.getCampRig(id);
+      rig?.setDanceMode(on);
+      rig?.pulseMusicBeat();
+    }
+  }
+
+  private openFieldGuide(focus?: AnimalId): void {
+    if (this.activeScene === 'biome' && this.activeRuntime) {
+      if (this.activeRuntime.intro.isBlockingGameplay()) return;
+      this.activeRuntime.nameBanner.hideImmediately();
+      this.activeRuntime.lens.setActive(false);
+    }
+    const targetBiome = this.activeRuntime?.biome.id ?? this.lastBiomeId;
+    this.fieldGuide.open(this.save, targetBiome, focus);
+  }
+
+  private openParentGate(): void {
+    this.pausedByModal = true;
+    this.parentModal.open();
+  }
+
+  private saveAnimalStickers(animalId: AnimalId, stickers: StickerId[]): void {
+    this.save.animalStickers[animalId] = stickers;
+    this.platform.persistSave(this.save);
+    this.activeRuntime?.encounters.applyAllStickers(this.save.animalStickers);
+  }
+
+  private resetAdventure(): void {
+    this.save = this.platform.resetSave();
+    this.fieldGuide.close();
+    this.worldMap.syncProgress(this.save);
+    if (this.activeScene === 'biome') {
+      this.returnToWorldMap();
+    }
+  }
+
+  private handleResize(): void {
+    const vw = this.mountEl.clientWidth || window.innerWidth;
+    const vh = this.mountEl.clientHeight || window.innerHeight;
+    this.stageScale = Math.min(vw / WORLD_WIDTH, vh / WORLD_HEIGHT);
+    this.stageOffsetX = (vw - WORLD_WIDTH * this.stageScale) * 0.5;
+    this.stageOffsetY = (vh - WORLD_HEIGHT * this.stageScale) * 0.5;
+
+    this.worldRoot.scale.set(this.stageScale);
+    this.worldRoot.position.set(this.stageOffsetX, this.stageOffsetY);
+  }
+
+  private screenToWorld(clientX: number, clientY: number): { x: number; y: number } {
+    const rect = this.app.canvas.getBoundingClientRect();
+    return {
+      x: (clientX - rect.left - this.stageOffsetX) / this.stageScale,
+      y: (clientY - rect.top - this.stageOffsetY) / this.stageScale,
+    };
+  }
+
+  private tick(dt: number): void {
+    if (this.pausedByModal) return;
+
+    const p = this.input.state;
+    this.audio.update(dt);
+
+    if (this.worldMap.visible) {
+      this.worldMap.update(dt, p.rawX, p.rawY);
+    }
+
+    if (this.activeScene === 'world_map' || !this.activeRuntime || this.worldMap.visible) {
+      this.fieldGuide.update(dt, p.rawX, p.rawY);
+      return;
+    }
+
+    const rt = this.activeRuntime;
+    const gameplayActive = !rt.intro.isBlockingGameplay() && !this.fieldGuide.isShowing();
+    p.draggingItem = rt.encounters.isDraggingProp();
+
+    rt.parallax.update(dt, p.rawX, p.rawY);
+    rt.lantern.update(dt);
+    rt.intro.update(dt);
+
+    const lensPos = rt.lens.getPosition();
+    const proximity = rt.encounters.update(dt, p, lensPos.x, lensPos.y, gameplayActive);
+
+    if (gameplayActive) {
+      rt.lens.update(dt, p.lensX, p.lensY, proximity, p.draggingItem);
+      const hintPos = rt.encounters.getNextHintTarget();
+      if (hintPos) rt.butterfly.guideTo(hintPos.x, hintPos.y);
+      else rt.butterfly.hide();
+    } else {
+      rt.butterfly.hide();
+    }
+
+    rt.butterfly.update(dt);
+    rt.hud.update(dt);
+    rt.nameBanner.update(dt);
+    this.fieldGuide.update(dt, p.rawX, p.rawY);
+  }
+}
