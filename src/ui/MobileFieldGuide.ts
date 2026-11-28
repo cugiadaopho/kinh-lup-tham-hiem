@@ -1,15 +1,10 @@
 import type { BilingualSpeechEngine } from '../audio/BilingualSpeechEngine';
 import type { AnimalId, BiomeId, StickerId } from '../core/EventBus';
 import type { SaveState } from '../core/PlatformAdapter';
+import { getVisibleStickers, stickerNames, toggleAnimalSticker } from '../data/stickers';
 import { BIOMES, FIELD_GUIDE_STICKERS, getAnimalById, getAnimalName, getBiomeById, getLanguageMeta, type AnimalConfig } from '../data/biomes';
 import { drawStickerCanvas } from '../visuals/textures/uiTextures';
 import './adventureDialogs.css';
-
-const stickerNames: Record<StickerId, string> = {
-  flower_crown: 'Vòng hoa',
-  leaf_hat: 'Mũ lá',
-  berry: 'Quả dâu',
-};
 
 export class MobileFieldGuide {
   private dialog = document.createElement('dialog');
@@ -180,9 +175,13 @@ export class MobileFieldGuide {
   }
 
   private renderStickers(animalId: AnimalId): void {
-    const selected = this.save?.animalStickers[animalId] ?? [];
+    const selected = getVisibleStickers(this.save?.animalStickers[animalId] ?? []);
     this.stickerPreview.replaceChildren();
     this.stickerList.replaceChildren();
+    const help = document.createElement('p');
+    help.className = 'guide-sticker-help';
+    help.textContent = 'Chạm để gắn hoặc gỡ.';
+    this.stickerList.append(help);
     for (const { id } of FIELD_GUIDE_STICKERS) {
       let src = this.stickerImages.get(id);
       if (!src) {
@@ -199,8 +198,7 @@ export class MobileFieldGuide {
       button.append(image);
       if (selected.includes(id)) this.stickerPreview.append(image.cloneNode(true));
       button.addEventListener('click', () => {
-        const updated = selected.includes(id) ? selected.filter((item) => item !== id) : [...selected, id];
-        this.onStickerChange(animalId, updated);
+        this.onStickerChange(animalId, toggleAnimalSticker(selected, id));
         this.renderStickers(animalId);
         this.stickerList.querySelector<HTMLButtonElement>(`[aria-label="${stickerNames[id]}"]`)?.focus();
       });

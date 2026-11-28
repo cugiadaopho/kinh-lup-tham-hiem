@@ -1,6 +1,7 @@
 import { Container, Graphics, Sprite, Texture } from 'pixi.js';
 import type { AnimalId, StickerId } from '../core/EventBus';
 import { FIELD_GUIDE_STICKERS, getAnimalById } from '../data/biomes';
+import { getVisibleStickers } from '../data/stickers';
 import type { PainterlyTextures } from './PainterlyTextures';
 
 /**
@@ -88,7 +89,6 @@ export class LivingAnimalRig extends Container {
       this.bodyRoot.addChild(this.tongueGraphic);
     }
 
-    this.stickerLayer.position.set(0, this.stickerAnchorY);
     this.bodyRoot.addChild(this.stickerLayer);
 
     this.addChild(this.bodyRoot);
@@ -150,7 +150,7 @@ export class LivingAnimalRig extends Container {
     this.musicBounce = 1;
   }
 
-  setSticker(id: StickerId, attached: boolean): void {
+  private setSticker(id: StickerId, attached: boolean): void {
     const existing = this.stickers.get(id);
     if (!attached) {
       if (existing) {
@@ -160,19 +160,27 @@ export class LivingAnimalRig extends Container {
       return;
     }
     if (existing) return;
-    const cfg = FIELD_GUIDE_STICKERS.find((s) => s.id === id);
     const sp = new Sprite(this.textures.getSticker(id));
     sp.anchor.set(0.5);
-    sp.scale.set(1.25);
-    sp.position.set(cfg?.offsetX ?? 0, cfg?.offsetY ?? 0);
+    const width = this.artSprite.width;
+    const height = this.artSprite.height;
+    if (id === 'berry') {
+      sp.scale.set(0.55);
+      sp.position.set(width * 0.48 + 8, height * 0.31);
+    } else {
+      const top = -height * this.artSprite.anchor.y;
+      sp.scale.set(Math.max(0.5, Math.min(0.84, width / 245)));
+      sp.position.set(0, Math.max(top - 10, Math.min(top + 4, this.stickerAnchorY)));
+    }
     this.stickerLayer.addChild(sp);
     this.stickers.set(id, sp);
     this.triggerWiggle();
   }
 
   applyStickers(list: StickerId[]): void {
+    const visible = getVisibleStickers(list);
     for (const cfg of FIELD_GUIDE_STICKERS) {
-      this.setSticker(cfg.id, list.includes(cfg.id));
+      this.setSticker(cfg.id, visible.includes(cfg.id));
     }
   }
 

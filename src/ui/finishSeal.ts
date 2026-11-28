@@ -3,12 +3,17 @@ import './finishSeal.css';
 
 let lanternUrl: string | undefined;
 
-export function decorateFinishButton(button: HTMLButtonElement): void {
+export function createStarlightIcon(): HTMLImageElement {
   lanternUrl ??= drawCarvedButtonCanvas('lantern').toDataURL();
   const lantern = new Image();
   lantern.className = 'finish-seal-icon';
   lantern.src = lanternUrl;
   lantern.alt = '';
+  return lantern;
+}
+
+export function decorateFinishButton(button: HTMLButtonElement): void {
+  const lantern = createStarlightIcon();
 
   const plate = document.createElement('span');
   plate.className = 'finish-seal-plate';

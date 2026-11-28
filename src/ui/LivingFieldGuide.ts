@@ -2,6 +2,7 @@ import { Assets, Container, Graphics, Sprite, Text, TextStyle, Texture } from 'p
 import type { BilingualSpeechEngine } from '../audio/BilingualSpeechEngine';
 import type { FoleyAudioEngine } from '../audio/FoleyAudioEngine';
 import type { AnimalId, BiomeId, ChapterId, StickerId } from '../core/EventBus';
+import { getVisibleStickers, stickerNames, toggleAnimalSticker } from '../data/stickers';
 import { getBiomeProgress, type IPlatformAdapter, type SaveState } from '../core/PlatformAdapter';
 import {
   CHAPTERS,
@@ -160,7 +161,15 @@ export class LivingFieldGuide extends Container {
     this.languageLayer.position.set(-265, 206);
     this.bookRoot.addChild(this.languageLayer);
 
-    const stickerY = [-145, 5, 155];
+    const stickerTitle = new Text({ text: 'Trang trí', style: { fontFamily: 'system-ui, sans-serif', fontSize: 32, fontWeight: '700', fill: 0x59381e } });
+    stickerTitle.anchor.set(0.5);
+    stickerTitle.position.set(265, -243);
+    const stickerHelp = new Text({ text: 'Chạm để gắn hoặc gỡ', style: { fontFamily: 'system-ui, sans-serif', fontSize: 21, fill: 0x69472a } });
+    stickerHelp.anchor.set(0.5);
+    stickerHelp.position.set(265, -208);
+    this.bookRoot.addChild(stickerTitle, stickerHelp);
+
+    const stickerY = [-123, 8, 139];
     FIELD_GUIDE_STICKERS.forEach((cfg, idx) => {
       const wrap = new Container();
       wrap.position.set(265, stickerY[idx]);
@@ -172,7 +181,7 @@ export class LivingFieldGuide extends Container {
 
       const sp = new Sprite(this.textures.getSticker(cfg.id));
       sp.anchor.set(0.5);
-      sp.scale.set(0.95);
+      sp.scale.set(0.78);
       wrap.addChild(sp);
 
       wrap.on('pointerdown', (e) => {
@@ -182,6 +191,10 @@ export class LivingFieldGuide extends Container {
       });
 
       this.bookRoot.addChild(wrap);
+      const label = new Text({ text: stickerNames[cfg.id], style: { fontFamily: 'system-ui, sans-serif', fontSize: 19, fontWeight: '600', fill: 0x59381e } });
+      label.anchor.set(0.5);
+      label.position.set(265, stickerY[idx] + 59);
+      this.bookRoot.addChild(label);
       this.stickerSlots.set(cfg.id, { wrap, ring });
     });
 
@@ -580,11 +593,7 @@ export class LivingFieldGuide extends Container {
 
   private toggleSticker(id: StickerId): void {
     if (!this.activeRig || !this.saveSnapshot) return;
-    const current = [...(this.saveSnapshot.animalStickers[this.activeAnimalId] ?? [])];
-    const idx = current.indexOf(id);
-    if (idx >= 0) current.splice(idx, 1);
-    else current.push(id);
-    this.saveSnapshot.animalStickers[this.activeAnimalId] = current;
+    const current = toggleAnimalSticker(this.saveSnapshot.animalStickers[this.activeAnimalId] ?? [], id);
     this.activeRig.applyStickers(current);
     this.onStickersChanged(this.activeAnimalId, current);
     this.audio.playBubblePop(1050);
@@ -593,12 +602,12 @@ export class LivingFieldGuide extends Container {
   }
 
   private refreshStickerRings(): void {
-    const active = this.saveSnapshot?.animalStickers[this.activeAnimalId] ?? [];
+    const active = getVisibleStickers(this.saveSnapshot?.animalStickers[this.activeAnimalId] ?? []);
     for (const [id, slot] of this.stickerSlots.entries()) {
       const selected = active.includes(id);
       slot.ring.clear();
       slot.ring
-        .circle(0, 0, 60)
+        .circle(0, 0, 45)
         .fill({ color: selected ? 0xffe9a6 : 0xead8b3, alpha: selected ? 0.85 : 0.55 })
         .stroke({ width: selected ? 4.5 : 2.5, color: selected ? 0xd08826 : 0x9a7850 });
     }
