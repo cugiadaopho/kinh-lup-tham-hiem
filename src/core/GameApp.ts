@@ -5,6 +5,7 @@ import { getNextBiome, getSuggestedBiome, isBiomeComplete } from '../data/advent
 import {
   WORLD_HEIGHT,
   WORLD_WIDTH,
+  getAnimalById,
   getBiomeById,
   normalizeSelectedLanguages,
   resolveBiomeForSeed,
@@ -22,6 +23,7 @@ import { LivingFieldGuide } from '../ui/LivingFieldGuide';
 import { MobileFieldGuide } from '../ui/MobileFieldGuide';
 import { NamePronunciationBanner } from '../ui/NamePronunciationBanner';
 import { ParentalGateModal } from '../ui/ParentalGateModal';
+import { PortraitAdventure } from '../ui/PortraitAdventure';
 import { PainterlyTextures } from '../visuals/PainterlyTextures';
 import { ParallaxBiome } from '../visuals/ParallaxBiome';
 import { StoryIntroOverlay } from '../visuals/StoryIntroOverlay';
@@ -29,6 +31,7 @@ import { WorldMapScene } from '../visuals/WorldMapScene';
 import { XRayLensController } from '../visuals/XRayLensController';
 import { BiomeAssetLoader, type LoadedBiomeAssets } from './BiomeAssetLoader';
 import { EventBus, type AnimalId, type BiomeId, type StickerId } from './EventBus';
+import { getGameViewport } from './gameViewport';
 import {
   createPlatformAdapter,
   getBiomeProgress,
@@ -49,6 +52,7 @@ interface ActiveBiomeRuntime {
   intro: StoryIntroOverlay;
   discoveryGuide?: DiscoveryGuide;
   pendingCompletion: boolean;
+  lastRescued?: AnimalId;
 }
 
 /**
@@ -75,6 +79,8 @@ export class GameApp {
   private fieldGuide!: LivingFieldGuide;
   private mobileFieldGuide!: MobileFieldGuide;
   private finishDialog!: AdventureFinishDialog;
+  private portraitAdventure!: PortraitAdventure;
+  private portrait = false;
   private useMobileFieldGuide = false;
   private parentModal!: ParentalGateModal;
 
@@ -175,6 +181,19 @@ export class GameApp {
       () => void this.advanceToNextBiome(),
       () => this.replayCurrentBiome(),
     );
+    this.portraitAdventure = new PortraitAdventure({
+      map: () => this.returnToWorldMap(),
+      guide: () => this.openFieldGuide(),
+      settings: () => this.openParentGate(),
+      start: () => this.activeRuntime?.intro.start(),
+      selectChapter: (chapter) => { void this.worldMap.switchChapter(chapter).catch(() => {}); },
+      selectIsland: (id) => this.worldMap.selectIsland(id),
+      finish: () => this.showCompletion(),
+      pronounce: (id, lang) => {
+        this.audio.unlock();
+        this.speech.speakSingle(id, lang);
+      },
+    });
 
     // 6. Adult Parental Gate Modal
     this.parentModal = new ParentalGateModal(
@@ -283,7 +302,7 @@ export class GameApp {
         this.platform,
         this.bus,
         (id) => this.handleCampAnimalTap(id),
-        () => this.input.suppressLensMoveForActiveGesture(),
+        (press) => this.input.suppressLensMoveForActiveGesture(press),
       );
 
       // Keep torchlight above all X-Ray rigs
@@ -318,7 +337,6 @@ export class GameApp {
         },
         () => this.showCompletion(),
       );
-      hud.setTouchTargets(this.stageScale, this.isTouchScreen());
       this.activeBiomeRoot.addChild(hud);
 
       const nameBanner = new NamePronunciationBanner(this.save.selectedLanguages, (id, lang) => {
@@ -364,7 +382,9 @@ export class GameApp {
         intro,
         discoveryGuide,
         pendingCompletion: isBiomeComplete(biome, this.save),
+        lastRescued: progress.rescuedAnimals.at(-1),
       };
+      this.syncSceneControls(this.activeRuntime);
 
       // Restore saved progress for THIS specific biome
       if (progress.rescuedAnimals.length > 0) {
@@ -451,6 +471,7 @@ export class GameApp {
       this.worldMap.syncProgress(this.save, runtime.biome.id);
       runtime.hud.celebrateRescue(id);
       runtime.discoveryGuide?.animalRescued(id);
+      runtime.lastRescued = id;
 
       // Show and pronounce the animal name in the selected languages.
       runtime.nameBanner.showAnimal(id);
@@ -605,17 +626,28 @@ export class GameApp {
   private handleResize(): void {
     const vw = this.mountEl.clientWidth || window.innerWidth;
     const vh = this.mountEl.clientHeight || window.innerHeight;
-    this.stageScale = Math.min(vw / WORLD_WIDTH, vh / WORLD_HEIGHT);
-    this.useMobileFieldGuide = this.isTouchScreen() && Math.min(vw, vh) < 620;
-    this.stageOffsetX = (vw - WORLD_WIDTH * this.stageScale) * 0.5;
-    this.stageOffsetY = (vh - WORLD_HEIGHT * this.stageScale) * 0.5;
+    const viewport = getGameViewport(vw, vh);
+    this.portrait = viewport.portrait;
+    this.stageScale = viewport.scale;
+    this.useMobileFieldGuide = this.portrait || (this.isTouchScreen() && Math.min(vw, vh) < 620);
+    this.stageOffsetX = viewport.x;
+    this.stageOffsetY = viewport.y;
 
     this.worldRoot.scale.set(this.stageScale);
     this.worldRoot.position.set(this.stageOffsetX, this.stageOffsetY);
+    this.portraitAdventure.setViewport(this.portrait, viewport.y, viewport.bottom);
     if (this.activeRuntime) {
-      this.syncLensCompactMode(this.activeRuntime.lens);
-      this.activeRuntime.hud.setTouchTargets(this.stageScale, this.isTouchScreen());
+      this.syncSceneControls(this.activeRuntime);
     }
+  }
+
+  private syncSceneControls(runtime: ActiveBiomeRuntime): void {
+    this.syncLensCompactMode(runtime.lens);
+    runtime.hud.visible = !this.portrait;
+    runtime.hud.setTouchTargets(this.stageScale, !this.portrait && this.isTouchScreen());
+    runtime.nameBanner.renderable = !this.portrait;
+    runtime.nameBanner.eventMode = this.portrait ? 'none' : 'auto';
+    runtime.discoveryGuide?.setExternalCopy(this.portrait);
   }
 
   private screenToWorld(clientX: number, clientY: number): { x: number; y: number } {
@@ -628,6 +660,7 @@ export class GameApp {
 
   private tick(dt: number): void {
     const tap = this.input.takeTouchTap();
+    const coverMotion = this.input.takeCoverMotion();
     if (this.pausedByModal) return;
 
     const p = this.input.state;
@@ -638,6 +671,7 @@ export class GameApp {
     }
 
     if (this.activeScene === 'world_map' || !this.activeRuntime || this.worldMap.visible) {
+      if (this.portrait) this.portraitAdventure.showMap(this.worldMap.getActiveChapter(), this.save, this.lastBiomeId);
       this.fieldGuide.update(dt, p.rawX, p.rawY);
       return;
     }
@@ -665,9 +699,9 @@ export class GameApp {
     rt.lantern.update(dt);
     rt.intro.update(dt);
 
-    const awaitingFirstTouch = guide?.isTeachingClue && p.isTouch && !p.isDown;
+    const awaitingFirstTouch = guide?.isTeachingClue && (p.isTouch || this.portrait) && !p.isDown;
     const lensPos = awaitingFirstTouch ? { x: -9999, y: -9999 } : rt.lens.getPosition();
-    const proximity = rt.encounters.update(dt, p, lensPos.x, lensPos.y, gameplayActive);
+    const proximity = rt.encounters.update(dt, p, lensPos.x, lensPos.y, gameplayActive, coverMotion);
 
     if (guide) {
       guide.update(dt, gameplayActive);
@@ -691,6 +725,19 @@ export class GameApp {
     rt.butterfly.update(dt);
     rt.hud.update(dt);
     rt.nameBanner.update(dt);
+    if (this.portrait) {
+      this.portraitAdventure.showGame({
+        biome: rt.biome,
+        count: this.save.biomes[rt.biome.id]?.rescuedAnimals.length ?? 0,
+        waiting: rt.intro.isWaiting(),
+        intro: rt.intro.isBlockingGameplay(),
+        hint: guide?.hintCopy ?? '',
+        preview: guide?.inspected,
+        rescued: rt.lastRescued ? getAnimalById(rt.lastRescued) : undefined,
+        languages: this.save.selectedLanguages,
+        complete: isBiomeComplete(rt.biome, this.save),
+      });
+    }
     this.fieldGuide.update(dt, p.rawX, p.rawY);
   }
 }

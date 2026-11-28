@@ -56,10 +56,7 @@ export class StoryIntroOverlay extends Container {
     ring.circle(0, 0, 14).fill({ color: 0xfff8dc, alpha: 0.75 });
     this.pickupBtn.addChild(ring);
 
-    this.pickupBtn.on('pointerdown', () => {
-      if (this.phase !== 'waiting') return;
-      this.startStoryIntro();
-    });
+    this.pickupBtn.on('pointerdown', () => this.start());
     this.addChild(this.pickupBtn);
 
     this.windTrail = new Graphics();
@@ -86,7 +83,8 @@ export class StoryIntroOverlay extends Container {
     this.shards = [];
   }
 
-  private startStoryIntro(): void {
+  start(): void {
+    if (this.phase !== 'waiting') return;
     this.phase = 'playing';
     this.introClock = 0;
     this.onPickLens();
@@ -114,6 +112,10 @@ export class StoryIntroOverlay extends Container {
 
   isBlockingGameplay(): boolean {
     return this.phase !== 'done';
+  }
+
+  isWaiting(): boolean {
+    return this.phase === 'waiting';
   }
 
   update(dt: number): void {

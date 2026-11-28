@@ -1,5 +1,10 @@
 import { WORLD_HEIGHT, WORLD_WIDTH } from '../data/types';
 
+export type CoverPress = {
+  kind: 'swipe_clear' | 'rub_clean';
+  pointerId: number;
+};
+
 export interface PointerState {
   /** World-space raw pointer coordinates */
   rawX: number;
@@ -85,6 +90,7 @@ export class UnifiedInput {
   private touchStart: { x: number; y: number } | null = null;
   private touchTap: { x: number; y: number } | null = null;
   private suppressedLensGesture = false;
+  private coverPress: CoverPress | null = null;
   private screenToWorld: (clientX: number, clientY: number) => { x: number; y: number };
   private getStageScale: () => number;
   private onFirstGesture?: () => void;
@@ -121,8 +127,19 @@ export class UnifiedInput {
    * Called by interactive prop pointerdown handlers (food, knock hollow, flowers, sun, HUD)
    * so pressing a treat on mobile NEVER teleports the magnifying lens away from the discovered animal!
    */
-  suppressLensMoveForActiveGesture(): void {
+  suppressLensMoveForActiveGesture(coverPress?: CoverPress): void {
+    if (coverPress && this.activePointerId !== null && coverPress.pointerId !== this.activePointerId) return;
     this.suppressedLensGesture = true;
+    this.coverPress = coverPress ?? null;
+  }
+
+  takeCoverMotion(): { kind: CoverPress['kind']; speed: number } | null {
+    const speed = this.state.speed;
+    this.state.speed = 0;
+    if (!this.state.isDown || !this.coverPress || this.coverPress.pointerId !== this.activePointerId || !speed) {
+      return null;
+    }
+    return { kind: this.coverPress.kind, speed };
   }
 
   /** Synchronizes lens target explicitly (e.g. when entering a biome) */
@@ -182,6 +199,7 @@ export class UnifiedInput {
     this.state.isDown = true;
     this.touchStart = isTouch ? { x: e.clientX, y: e.clientY } : null;
     this.applyCoords(e.clientX, e.clientY, isTouch);
+    this.state.speed = 0;
   };
 
   private handleMove = (e: PointerEvent): void => {
@@ -211,6 +229,7 @@ export class UnifiedInput {
     this.state.isDown = false;
     this.state.speed = 0;
     this.suppressedLensGesture = false;
+    this.coverPress = null;
   };
 }
 

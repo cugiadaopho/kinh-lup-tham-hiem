@@ -1,0 +1,70 @@
+.portrait-adventure {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  color: #fff2cc;
+  font-family: inherit;
+}
+
+.portrait-adventure [hidden],
+.portrait-adventure[hidden] { display: none !important; }
+.portrait-adventure button {
+  color: inherit;
+  font: inherit;
+  font-weight: 750;
+  min-height: 44px;
+  border: 1px solid #bb995d;
+  border-radius: 12px;
+  background: #30492f;
+  padding: 5px 9px;
+  cursor: pointer;
+}
+
+.portrait-map {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  pointer-events: auto;
+  background: #1b3327;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+}
+
+.portrait-map h1 { font-size: clamp(19px, 5.5vw, 28px); margin: 3px 0 8px; }
+.portrait-map header nav { display: flex; gap: 8px; }
+.portrait-chapters { display: grid; gap: 6px; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 9px 0; }
+.portrait-chapters button { font-size: 14px; }
+.portrait-chapters button[aria-pressed='true'],
+.portrait-adventure .portrait-primary { color: #29351f; background: #ffdda1; }
+.portrait-islands { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.portrait-islands button { display: grid; grid-template-rows: auto 1fr auto; text-align: left; padding: 0; min-width: 0; overflow: hidden; }
+.portrait-islands button strong { color: #fff6d9; padding: 4px 7px 0; font-size: clamp(13px, 4vw, 19px); line-height: 1.22; }
+.portrait-island-progress { padding: 1px 7px 4px; font-size: 12px; color: #e7d1a1; }
+.portrait-island-art { display: block; position: relative; aspect-ratio: 1.85; background-size: 200% 200%; }
+.portrait-island-badge { position: absolute; left: 5px; bottom: 4px; border-radius: 7px; padding: 3px 5px; font-size: 12px; background: #ffdda1; color: #29351f; }
+
+.portrait-game-header,
+.portrait-game-footer { position: absolute; left: 0; right: 0; padding-inline: max(10px, env(safe-area-inset-left)) max(10px, env(safe-area-inset-right)); pointer-events: auto; }
+.portrait-game-header { bottom: calc(100% - var(--scene-top) + 7px); }
+.portrait-game-header nav { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 5px; padding-top: env(safe-area-inset-top); }
+.portrait-game-header h2 { font-size: clamp(17px, 5vw, 25px); line-height: 1.12; margin: 7px 0 0; }
+.portrait-game-footer {
+  top: calc(var(--scene-bottom) + 7px);
+  bottom: 0;
+  padding-bottom: max(8px, env(safe-area-inset-bottom));
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+.portrait-progress { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.portrait-progress progress { flex: 1; height: 12px; min-width: 0; accent-color: #ffda90; }
+.portrait-game-footer .portrait-primary { margin-top: 8px; }
+.portrait-hint { margin: 7px 0; font-size: 16px; line-height: 1.27; }
+.portrait-hint:empty { display: none; }
+.portrait-animal { display: flex; align-items: start; gap: 8px; }
+.portrait-animal img { width: 84px; height: 92px; object-fit: contain; background: #324c32; border-radius: 12px; padding: 4px; }
+.portrait-voices { display: grid; flex: 1; gap: 4px; }
+.portrait-voices button { text-align: left; }

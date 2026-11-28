@@ -47,3 +47,30 @@ describe('direct touch inspection', () => {
     expect(input.takeTouchTap()).toBeNull();
   });
 });
+
+describe('intentional cover gestures', () => {
+  it('does not turn mouse hover or a drag started away from a prop into a cover action', () => {
+    const { input, send } = makeInput();
+    send('pointermove', 200, 230, 'mouse');
+    expect(input.takeCoverMotion()).toBeNull();
+
+    send('pointerdown', 100, 100);
+    send('pointermove', 200, 230);
+    expect(input.takeCoverMotion()).toBeNull();
+  });
+
+  it('uses fresh movement only after pressing a cover and stops after release', () => {
+    const { input, send } = makeInput();
+    input.suppressLensMoveForActiveGesture({ kind: 'rub_clean', pointerId: 1 });
+    send('pointerdown', 200, 230);
+    expect(input.takeCoverMotion()).toBeNull();
+    send('pointermove', 210, 230);
+    expect(input.takeCoverMotion()).toEqual({ kind: 'rub_clean', speed: 20 });
+    expect(input.takeCoverMotion()).toBeNull();
+    send('pointerup', 210, 230);
+    expect(input.takeTouchTap()).toBeNull();
+    send('pointerdown', 210, 230);
+    send('pointermove', 215, 233);
+    expect(input.takeCoverMotion()).toBeNull();
+  });
+});

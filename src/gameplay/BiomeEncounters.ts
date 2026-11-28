@@ -3,7 +3,7 @@ import type { AnimalId, EventBus, StickerId } from '../core/EventBus';
 import type { FoleyAudioEngine } from '../audio/FoleyAudioEngine';
 import type { IPlatformAdapter } from '../core/PlatformAdapter';
 import type { AnimalConfig, BiomeConfig } from '../data/biomes';
-import { isWithinMagneticSnap, type PointerState } from '../input/UnifiedInput';
+import { isWithinMagneticSnap, type CoverPress, type PointerState } from '../input/UnifiedInput';
 import { LivingAnimalRig } from '../visuals/LivingAnimals';
 import type { PainterlyTextures } from '../visuals/PainterlyTextures';
 
@@ -119,7 +119,7 @@ export class BiomeEncounters {
     private platform: IPlatformAdapter,
     private bus: EventBus,
     private onCampAnimalTap: (id: AnimalId) => void,
-    private onPropPress?: () => void,
+    private onPropPress?: (press?: CoverPress) => void,
   ) {
     this.buildAllEncounters();
   }
@@ -348,7 +348,7 @@ export class BiomeEncounters {
         if (item.swept || enc.state === 'collected' || enc.state === 'celebrating') return;
         if (enc.state === 'hidden' && (e.pointerType === 'touch' || e.pointerType === 'pen')) return;
         e.stopPropagation();
-        this.onPropPress?.();
+        this.onPropPress?.({ kind: 'swipe_clear', pointerId: e.pointerId });
         this.sweepCoverPiece(item, (Math.random() - 0.5) * 220);
       });
       this.interactiveLayer.addChild(sp);
@@ -369,7 +369,7 @@ export class BiomeEncounters {
       const enc = this.encounters.get(cfg.id)!;
       if (enc.state !== 'revealed' && enc.state !== 'interacting') return;
       e.stopPropagation();
-      this.onPropPress?.();
+      this.onPropPress?.({ kind: 'rub_clean', pointerId: e.pointerId });
       const pt = this.interactiveLayer.toLocal(e.global);
       // Try exact tap point first, then center fallback for forgiving mobile tapping!
       const cleaned = this.tryCleanMud(enc, pt.x, pt.y);
@@ -688,6 +688,7 @@ export class BiomeEncounters {
     if (!this.swipeAnimalId) return;
     const enc = this.encounters.get(this.swipeAnimalId)!;
     piece.swept = true;
+    piece.sprite.eventMode = 'none';
     piece.vx = vxImpulse;
     piece.vy = -175 - Math.random() * 135;
     piece.rotSpeed = (Math.random() - 0.5) * 10;
@@ -736,7 +737,14 @@ export class BiomeEncounters {
     if (this.subTreats.every((t) => t.fed)) this.completeRescue(this.knockAnimalId);
   }
 
-  update(dt: number, pointer: PointerState, lensX: number, lensY: number, gameplayActive: boolean): number {
+  update(
+    dt: number,
+    pointer: PointerState,
+    lensX: number,
+    lensY: number,
+    gameplayActive: boolean,
+    coverMotion: { kind: CoverPress['kind']; speed: number } | null,
+  ): number {
     this.time += dt;
     this.heartbeatCooldown = Math.max(0, this.heartbeatCooldown - dt);
     if (gameplayActive && this.getRescuedCount() < this.biome.animals.length) {
@@ -827,7 +835,7 @@ export class BiomeEncounters {
     // Ensure rescued camp animals NEVER steal pointer events while dragging a treat or Sun!
     this.campLayer.interactiveChildren = !this.isDraggingProp();
 
-    // 3. swipe_clear (Dual Hit-Zone: responds to BOTH raw finger AND offset lens glass on mobile!)
+    // 3. swipe_clear uses the pointer after a press on the leaves.
     if (this.swipeAnimalId) {
       const enc = this.encounters.get(this.swipeAnimalId)!;
       if (gameplayActive && (enc.state === 'revealed' || enc.state === 'interacting' || enc.state === 'hidden')) {
@@ -841,10 +849,8 @@ export class BiomeEncounters {
             if (piece.sprite.alpha <= 0.01) piece.sprite.visible = false;
           } else {
             piece.sprite.y = piece.baseY + Math.sin(this.time * 2.6 + piece.baseX) * 2.8;
-            const rawDist = Math.hypot(pointer.rawX - piece.sprite.x, pointer.rawY - piece.sprite.y);
-            const lensDist = Math.hypot(lensX - piece.sprite.x, lensY - piece.sprite.y);
-            const dist = Math.min(rawDist, lensDist);
-            const swiping = (pointer.isDown || !pointer.isTouch) && pointer.speed > 6.5 && dist < 82;
+            const dist = Math.hypot(pointer.rawX - piece.sprite.x, pointer.rawY - piece.sprite.y);
+            const swiping = coverMotion?.kind === 'swipe_clear' && coverMotion.speed > 6.5 && dist < 82;
             if (swiping && (enc.state === 'revealed' || enc.state === 'interacting')) {
               this.sweepCoverPiece(piece, (pointer.rawX - pointer.prevX) * 16 + (Math.random() - 0.5) * 140);
             }
@@ -853,18 +859,12 @@ export class BiomeEncounters {
       }
     }
 
-    // 4. rub_clean (Dual Hit-Zone: responds to BOTH direct finger rub AND sweeping the lens glass!)
-    if (this.rubAnimalId && gameplayActive) {
+    // 4. rub_clean uses the pointer after a press on the cover.
+    if (this.rubAnimalId && gameplayActive && coverMotion?.kind === 'rub_clean' && coverMotion.speed > 3.2) {
       const enc = this.encounters.get(this.rubAnimalId)!;
       if (enc.state === 'revealed' || enc.state === 'interacting') {
-        const dLens = Math.hypot(lensX - enc.config.hideX, lensY - enc.config.hideY);
         const dRaw = Math.hypot(pointer.rawX - enc.config.hideX, pointer.rawY - enc.config.hideY);
-        if ((dLens < 135 || dRaw < 135) && pointer.speed > 3.2 && (pointer.isDown || !pointer.isTouch)) {
-          const hitByRaw = dRaw < 135 ? this.tryCleanMud(enc, pointer.rawX, pointer.rawY) : false;
-          if (!hitByRaw && dLens < 135) {
-            this.tryCleanMud(enc, lensX, lensY);
-          }
-        }
+        if (dRaw < 135) this.tryCleanMud(enc, pointer.rawX, pointer.rawY);
       }
     }
 

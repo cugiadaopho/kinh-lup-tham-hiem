@@ -370,11 +370,7 @@ export class WorldMapScene extends Container {
 
     hotspot.on('pointerdown', (e) => {
       e.stopPropagation();
-      if (this.transitionMode !== 'idle' || this.switchingChapter) return;
-      this.audio.unlock();
-      this.audio.playPeekabooFanfare(biome.mapX);
-      this.platform.triggerHaptic('pop');
-      this.launchBiomeTransition(biome);
+      this.selectIsland(biome.id);
     });
 
     this.islandsLayer.addChild(hotspot);
@@ -389,6 +385,15 @@ export class WorldMapScene extends Container {
       recommendationLabel,
       phaseOffset,
     });
+  }
+
+  selectIsland(id: BiomeId): void {
+    const island = this.unlockedIslands.get(id);
+    if (!island || this.transitionMode !== 'idle' || this.switchingChapter) return;
+    this.audio.unlock();
+    this.audio.playPeekabooFanfare(island.biome.mapX);
+    this.platform.triggerHaptic('pop');
+    this.launchBiomeTransition(island.biome);
   }
 
   private launchBiomeTransition(biome: BiomeConfig): void {

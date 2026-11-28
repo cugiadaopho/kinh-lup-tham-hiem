@@ -22,7 +22,9 @@ export class DiscoveryGuide extends Container {
   private firstTarget: { x: number; y: number };
   private treatTarget: { x: number; y: number };
   private previewSeconds = 0;
+  private inspectedAnimal?: AnimalConfig;
   private rescueSeconds = 0;
+  private externalCopy = false;
 
   constructor(
     private biome: BiomeConfig,
@@ -59,6 +61,18 @@ export class DiscoveryGuide extends Container {
     return this.phase === this.hintKeys[0];
   }
 
+  get hintCopy(): string {
+    return this.phase ? DISCOVERY_HINTS[this.phase] : '';
+  }
+
+  get inspected(): AnimalConfig | undefined {
+    return this.previewSeconds > 0 ? this.inspectedAnimal : undefined;
+  }
+
+  setExternalCopy(enabled: boolean): void {
+    this.externalCopy = enabled;
+  }
+
   showAnimal(animal: AnimalConfig, texture: Texture): void {
     const x = animal.hideX;
     const y = animal.hideY;
@@ -72,10 +86,12 @@ export class DiscoveryGuide extends Container {
       .circle(x, y, 33)
       .stroke({ width: 6, color: 0xffedb3 });
     this.previewSeconds = 4;
+    this.inspectedAnimal = animal;
   }
 
   clearPreview(): void {
     this.previewSeconds = 0;
+    this.inspectedAnimal = undefined;
     this.preview.visible = false;
     this.point.visible = false;
   }
@@ -100,8 +116,8 @@ export class DiscoveryGuide extends Container {
     this.rescueSeconds = Math.max(0, this.rescueSeconds - dt);
     this.preview.visible = this.previewSeconds > 0;
     this.point.visible = this.preview.visible;
-    this.hint.visible = this.phase !== null;
-    this.marker.visible = this.hint.visible;
+    this.hint.visible = this.phase !== null && !this.externalCopy;
+    this.marker.visible = this.phase !== null;
     if (!this.phase) return;
 
     if (this.announced !== this.phase) {
