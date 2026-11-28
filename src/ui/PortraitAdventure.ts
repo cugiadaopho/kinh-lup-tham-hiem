@@ -14,6 +14,7 @@ import {
   type LangCode,
 } from '../data/biomes';
 import './portraitAdventure.css';
+import { decorateFinishButton } from './finishSeal';
 
 interface PortraitActions {
   map: () => void;
@@ -91,7 +92,7 @@ export class PortraitAdventure {
         <div class="portrait-game-footer">
           <div class="portrait-progress"><progress aria-label="Tiến trình" value="0"></progress><span></span></div>
           <button type="button" class="portrait-primary" data-action="start">Bắt đầu soi</button>
-          <button type="button" data-action="finish" hidden>Hoàn thành ✓</button>
+          <button type="button" data-action="finish" hidden></button>
           <p class="portrait-hint"></p>
           <div class="portrait-animal">
             <img alt="" hidden>
@@ -110,6 +111,7 @@ export class PortraitAdventure {
     this.count = this.root.querySelector('.portrait-progress span')!;
     this.start = this.root.querySelector('[data-action="start"]')!;
     this.finish = this.root.querySelector('[data-action="finish"]')!;
+    decorateFinishButton(this.finish);
     this.portrait = this.root.querySelector('.portrait-animal img')!;
     this.voices = this.root.querySelector('.portrait-voices')!;
     for (const name of ['map', 'guide', 'settings', 'start', 'finish'] as const) {

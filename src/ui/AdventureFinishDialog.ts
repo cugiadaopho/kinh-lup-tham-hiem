@@ -1,4 +1,5 @@
 import type { BiomeConfig } from '../data/types';
+import { decorateFinishButton } from './finishSeal';
 import './adventureDialogs.css';
 
 export class AdventureFinishDialog {
@@ -11,6 +12,7 @@ export class AdventureFinishDialog {
 
   constructor(onNext: () => void, onReplay: () => void, onOpen: () => void) {
     this.dialog.className = 'adventure-dialog adventure-finish';
+    this.dialog.id = 'adventure-finish-dialog';
     this.dialog.setAttribute('aria-labelledby', 'finish-title');
     this.dialog.innerHTML = `
       <button class="adventure-icon finish-close" type="button" aria-label="Ở lại màn này">×</button>
@@ -34,7 +36,7 @@ export class AdventureFinishDialog {
     this.dialog.querySelector('.finish-close')!.addEventListener('click', () => this.close());
     this.trigger.type = 'button';
     this.trigger.className = 'finish-trigger';
-    this.trigger.textContent = 'Hoàn thành ✓';
+    decorateFinishButton(this.trigger);
     this.trigger.hidden = true;
     this.trigger.addEventListener('click', onOpen);
     document.body.append(this.dialog, this.trigger);

@@ -9,7 +9,7 @@
 
 .portrait-adventure [hidden],
 .portrait-adventure[hidden] { display: none !important; }
-.portrait-adventure button {
+.portrait-adventure button:not(.finish-seal) {
   color: inherit;
   font: inherit;
   font-weight: 750;

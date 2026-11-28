@@ -1,0 +1,40 @@
+.finish-seal {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.finish-seal[hidden] { display: none; }
+.finish-seal-icon {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 60px;
+  height: 60px;
+  flex: none;
+  filter: drop-shadow(0 0 5px rgb(255 208 123 / 64%));
+}
+
+.finish-seal-plate {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  margin-left: -15px;
+  border: 1px solid #a16b36;
+  border-radius: 11px;
+  background: linear-gradient(#fae3ab, #d8a45e);
+  box-shadow: inset 0 0 0 2px #f7d997, 0 2px 0 #593719;
+  color: #402715;
+  padding: 4px 9px 4px 11px;
+  font: 750 16px 'Segoe UI', system-ui, sans-serif;
+  white-space: nowrap;
+}
+
+.finish-seal-arrow { font-size: 23px; line-height: 0.9; }
+.finish-seal:focus-visible { outline: 2px solid #ffe49e; outline-offset: 3px; border-radius: 18px; }
+.finish-seal:active .finish-seal-plate { transform: translateY(1px); }

@@ -340,9 +340,9 @@ export function drawStickerCanvas(id: StickerId): HTMLCanvasElement {
   return c;
 }
 
-/** Carved wooden round button (back / music / camera / lock / map / replay / fullscreen) */
+/** Carved wooden round button. */
 export function drawCarvedButtonCanvas(
-  icon: 'back' | 'music' | 'camera' | 'lock' | 'map' | 'replay' | 'fullscreen',
+  icon: 'back' | 'music' | 'camera' | 'lock' | 'map' | 'replay' | 'fullscreen' | 'lantern',
 ): HTMLCanvasElement {
   const [c, ctx] = makeCanvas(88, 88);
   const cx = 44;
@@ -426,6 +426,42 @@ export function drawCarvedButtonCanvas(
     ctx.lineTo(49, 44);
     ctx.lineTo(44, 40);
     ctx.lineTo(39, 44);
+    ctx.closePath();
+    ctx.fill();
+  } else if (icon === 'lantern') {
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#efbe69';
+    ctx.beginPath();
+    ctx.arc(44, 26, 5, Math.PI, 0);
+    ctx.stroke();
+
+    const glass = ctx.createRadialGradient(44, 46, 2, 44, 46, 18);
+    glass.addColorStop(0, '#ffefaf');
+    glass.addColorStop(0.52, '#d79742');
+    glass.addColorStop(1, '#69401c');
+    ctx.fillStyle = glass;
+    ctx.beginPath();
+    ctx.roundRect(31, 31, 26, 30, 7);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.strokeStyle = '#fff0b8';
+    ctx.beginPath();
+    ctx.moveTo(33, 30);
+    ctx.lineTo(55, 30);
+    ctx.moveTo(33, 62);
+    ctx.lineTo(55, 62);
+    ctx.stroke();
+    ctx.fillStyle = '#fff8d4';
+    ctx.beginPath();
+    ctx.moveTo(44, 37);
+    ctx.lineTo(46.3, 43.7);
+    ctx.lineTo(53, 46);
+    ctx.lineTo(46.3, 48.3);
+    ctx.lineTo(44, 55);
+    ctx.lineTo(41.7, 48.3);
+    ctx.lineTo(35, 46);
+    ctx.lineTo(41.7, 43.7);
     ctx.closePath();
     ctx.fill();
   } else if (icon === 'replay') {
