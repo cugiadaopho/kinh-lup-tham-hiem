@@ -1,4 +1,4 @@
-import { Circle, Container, Graphics, Sprite, Texture } from 'pixi.js';
+import { Circle, Container, Ellipse, Graphics, Sprite, Texture } from 'pixi.js';
 import type { AnimalId, EventBus, StickerId } from '../core/EventBus';
 import type { FoleyAudioEngine } from '../audio/FoleyAudioEngine';
 import type { IPlatformAdapter } from '../core/PlatformAdapter';
@@ -65,6 +65,7 @@ export class BiomeEncounters {
   private encounters = new Map<AnimalId, EncounterRuntime>();
   private fxLayer = new Container();
   private particles: ParticleFx[] = [];
+  private smallPropTargets = new Map<Sprite, number>();
 
   // Archetype 1: drag_feed (Carrot -> Rabbit, Cookie Crumb -> Ant)
   private dragFeedAnimalId: AnimalId | null = null;
@@ -230,6 +231,7 @@ export class BiomeEncounters {
     sp.anchor.set(0.5);
     sp.position.set(home.x, home.y);
     sp.hitArea = new Circle(0, 0, 74); // Generous +35% mobile touch hit-zone
+    this.smallPropTargets.set(sp, 74);
     sp.eventMode = 'static';
     sp.cursor = 'grab';
     sp.on('pointerdown', (e) => {
@@ -299,6 +301,7 @@ export class BiomeEncounters {
       sp.anchor.set(0.5);
       sp.position.set(tx, ty);
       sp.hitArea = new Circle(0, 0, 68);
+      this.smallPropTargets.set(sp, 68);
       sp.visible = false;
       sp.eventMode = 'static';
       sp.cursor = 'grab';
@@ -408,6 +411,7 @@ export class BiomeEncounters {
       sp.anchor.set(0.5);
       sp.position.set(bx, by);
       sp.hitArea = new Circle(0, 0, 68);
+      this.smallPropTargets.set(sp, 68);
       sp.eventMode = 'static';
       sp.cursor = 'pointer';
       const bp: BloomProp = { sprite: sp, tintHex: st.tint, eaten: false };
@@ -573,6 +577,13 @@ export class BiomeEncounters {
 
   isDraggingProp(): boolean {
     return this.draggingSingleTreat || this.draggingSubTreat !== null || this.draggingSun;
+  }
+
+  setPortraitTouchTargets(scale?: number): void {
+    for (const [sprite, radius] of this.smallPropTargets) {
+      const width = scale ? Math.max(radius, Math.min(radius * 1.18, 22 / scale)) : radius;
+      sprite.hitArea = width === radius ? new Circle(0, 0, radius) : new Ellipse(0, 0, width, radius);
+    }
   }
 
   getCampRig(id: AnimalId): LivingAnimalRig | undefined {

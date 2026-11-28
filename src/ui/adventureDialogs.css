@@ -49,6 +49,20 @@
 .finish-actions button { min-height: 52px; }
 .finish-actions button span[aria-hidden] { font-size: 21px; }
 .finish-next { color: #594734; }
+.finish-trigger {
+  position: fixed;
+  top: max(var(--finish-top, 54px), env(safe-area-inset-top));
+  right: max(var(--finish-right, 12px), env(safe-area-inset-right));
+  z-index: 2;
+  min-height: 44px;
+  padding: 6px 12px;
+  border: 1px solid #edc883;
+  border-radius: 12px;
+  background: #28402d;
+  color: #ffefc9;
+  font: 750 14px system-ui, sans-serif;
+  cursor: pointer;
+}
 
 .mobile-guide h2,
 .mobile-guide h3 { margin: 0; }

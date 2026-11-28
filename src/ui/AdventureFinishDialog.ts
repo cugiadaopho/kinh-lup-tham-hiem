@@ -3,12 +3,13 @@ import './adventureDialogs.css';
 
 export class AdventureFinishDialog {
   private dialog = document.createElement('dialog');
+  private trigger = document.createElement('button');
   private title: HTMLElement;
   private nextName: HTMLElement;
   private nextButton: HTMLButtonElement;
   private nextLabel: HTMLElement;
 
-  constructor(onNext: () => void, onReplay: () => void) {
+  constructor(onNext: () => void, onReplay: () => void, onOpen: () => void) {
     this.dialog.className = 'adventure-dialog adventure-finish';
     this.dialog.setAttribute('aria-labelledby', 'finish-title');
     this.dialog.innerHTML = `
@@ -31,7 +32,21 @@ export class AdventureFinishDialog {
     this.nextButton.addEventListener('click', onNext);
     this.dialog.querySelector('[data-replay]')!.addEventListener('click', onReplay);
     this.dialog.querySelector('.finish-close')!.addEventListener('click', () => this.close());
-    document.body.append(this.dialog);
+    this.trigger.type = 'button';
+    this.trigger.className = 'finish-trigger';
+    this.trigger.textContent = 'Hoàn thành ✓';
+    this.trigger.hidden = true;
+    this.trigger.addEventListener('click', onOpen);
+    document.body.append(this.dialog, this.trigger);
+  }
+
+  placeTrigger(right: number, top: number): void {
+    this.trigger.style.setProperty('--finish-right', `${right}px`);
+    this.trigger.style.setProperty('--finish-top', `${top}px`);
+  }
+
+  setTriggerVisible(visible: boolean): void {
+    if (this.trigger.hidden === visible) this.trigger.hidden = !visible;
   }
 
   get isOpen(): boolean {

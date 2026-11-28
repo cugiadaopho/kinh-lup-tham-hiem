@@ -8,14 +8,16 @@ describe('game viewport', () => {
     expect(viewport.portrait).toBe(true);
     expect(viewport.scale * WORLD_WIDTH).toBeCloseTo(width);
     expect(viewport.x).toBeCloseTo(0);
-    expect(viewport.y).toBeGreaterThanOrEqual(88);
-    expect(viewport.bottom - viewport.y).toBeCloseTo(viewport.scale * WORLD_HEIGHT);
+    expect(viewport.y).toBeGreaterThanOrEqual(96);
+    expect(viewport.scaleY).toBeCloseTo(viewport.scale * 1.45);
+    expect(viewport.bottom - viewport.y).toBeCloseTo(viewport.scaleY * WORLD_HEIGHT);
     expect(height - viewport.bottom).toBeGreaterThan(150);
   });
 
   it('retains centered scene geometry in landscape', () => {
     const viewport = getGameViewport(844, 390);
     expect(viewport.portrait).toBe(false);
+    expect(viewport.scaleY).toBe(viewport.scale);
     expect(viewport.y).toBe(0);
     expect(viewport.x * 2 + viewport.scale * WORLD_WIDTH).toBeCloseTo(844);
     expect(viewport.bottom).toBe(390);

@@ -91,7 +91,7 @@ export class PortraitAdventure {
         <div class="portrait-game-footer">
           <div class="portrait-progress"><progress aria-label="Tiến trình" value="0"></progress><span></span></div>
           <button type="button" class="portrait-primary" data-action="start">Bắt đầu soi</button>
-          <button type="button" class="portrait-primary" data-action="finish" hidden>Hoàn thành</button>
+          <button type="button" data-action="finish" hidden>Hoàn thành ✓</button>
           <p class="portrait-hint"></p>
           <div class="portrait-animal">
             <img alt="" hidden>
@@ -175,7 +175,7 @@ export class PortraitAdventure {
     this.setText(this.count, `${state.count} / ${state.biome.animals.length} con vật`);
     if (this.start.hidden === state.waiting) this.start.hidden = !state.waiting;
     if (this.finish.hidden === state.complete) this.finish.hidden = !state.complete;
-    this.setText(this.hint, state.intro
+    this.setText(this.hint, state.complete ? '' : state.intro
       ? (state.waiting ? '' : 'Chiếc kính đang mở màn…')
       : state.hint || (state.preview ? inspectInstructions[state.preview.interaction] : 'Chạm manh mối hoặc kéo kính để soi.'));
 

@@ -61,10 +61,11 @@
 }
 .portrait-progress { display: flex; align-items: center; gap: 8px; font-size: 14px; }
 .portrait-progress progress { flex: 1; height: 12px; min-width: 0; accent-color: #ffda90; }
-.portrait-game-footer .portrait-primary { margin-top: 8px; }
+.portrait-game-footer .portrait-primary,
+.portrait-game-footer [data-action='finish'] { margin-top: 8px; }
 .portrait-hint { margin: 7px 0; font-size: 16px; line-height: 1.27; }
 .portrait-hint:empty { display: none; }
-.portrait-animal { display: flex; align-items: start; gap: 8px; }
+.portrait-animal { display: flex; align-items: start; gap: 8px; margin-top: 6px; }
 .portrait-animal img { width: 84px; height: 92px; object-fit: contain; background: #324c32; border-radius: 12px; padding: 4px; }
 .portrait-voices { display: grid; flex: 1; gap: 4px; }
 .portrait-voices button { text-align: left; }

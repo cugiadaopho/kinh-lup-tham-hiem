@@ -15,16 +15,13 @@ export class DiegeticHUD extends Container {
   private mapBtn: Sprite;
   private bookBtn: Sprite;
   private lockBtn: Sprite;
-  private replayBtn: Sprite;
   private fullscreenBtn: Sprite;
   private cameraBtn: Sprite;
   private medallions = new Map<AnimalId, { wrap: Container; bg: Sprite; portrait: Sprite }>();
 
-  private totalAnimals: number;
   private cameraTimer = 0;
   private lastRescuedId: AnimalId | null = null;
   private bookBounce = 0;
-  private replayPulse = 0;
   private touchSize = 0;
 
   constructor(
@@ -35,10 +32,8 @@ export class DiegeticHUD extends Container {
     private onOpenGuide: (focus?: AnimalId) => void,
     private onOpenParentGate: () => void,
     private onCameraSnap: (id: AnimalId) => void,
-    private onReplayShuffle?: () => void,
   ) {
     super();
-    this.totalAnimals = biome.animals.length;
 
     // 1. Carved Compass Back-to-World-Map Button (top-left)
     this.mapBtn = new Sprite(textures.getCarvedButton('map'));
@@ -142,21 +137,6 @@ export class DiegeticHUD extends Container {
     });
     this.addChild(this.fullscreenBtn);
 
-    // 4c. Replay / Shuffle New Hiding Spots Button (appears once all 6 friends in this world are rescued!)
-    this.replayBtn = new Sprite(textures.getCarvedButton('replay'));
-    this.replayBtn.anchor.set(0.5);
-    this.replayBtn.scale.set(0.8);
-    this.replayBtn.position.set(canFullscreen ? WORLD_WIDTH - 210 : WORLD_WIDTH - 138, 64);
-    this.replayBtn.eventMode = 'static';
-    this.replayBtn.cursor = 'pointer';
-    this.replayBtn.visible = false;
-    this.replayBtn.on('pointerdown', (e) => {
-      e.stopPropagation();
-      this.replayBtn.scale.set(0.7);
-      this.onReplayShuffle?.();
-    });
-    this.addChild(this.replayBtn);
-
     // 5. Ephemeral Wooden Camera Snapshot Button
     this.cameraBtn = new Sprite(textures.getCarvedButton('camera'));
     this.cameraBtn.anchor.set(0.5);
@@ -177,14 +157,13 @@ export class DiegeticHUD extends Container {
 
   setTouchTargets(stageScale: number, touch: boolean): void {
     this.touchSize = touch ? 44 / stageScale : 0;
-    const buttons = [this.mapBtn, this.bookBtn, this.lockBtn, this.fullscreenBtn, this.replayBtn, this.cameraBtn];
+    const buttons = [this.mapBtn, this.bookBtn, this.lockBtn, this.fullscreenBtn, this.cameraBtn];
     if (!this.touchSize) {
       for (const btn of buttons) btn.hitArea = null;
       this.mapBtn.position.set(66, 68);
       this.bookBtn.position.set(152, 68);
       this.lockBtn.position.set(WORLD_WIDTH - 62, 62);
       this.fullscreenBtn.position.set(WORLD_WIDTH - 134, 62);
-      this.replayBtn.position.set(this.fullscreenBtn.visible ? WORLD_WIDTH - 210 : WORLD_WIDTH - 138, 64);
       return;
     }
 
@@ -195,13 +174,12 @@ export class DiegeticHUD extends Container {
     this.bookBtn.position.set(edge + separation, edge);
     this.lockBtn.position.set(WORLD_WIDTH - edge, edge);
     this.fullscreenBtn.position.set(WORLD_WIDTH - edge - separation, edge);
-    this.replayBtn.position.set(WORLD_WIDTH - edge, edge + separation);
     for (const btn of buttons) btn.hitArea = new Rectangle();
     this.updateTouchTargets();
   }
 
   private updateTouchTargets(): void {
-    for (const btn of [this.mapBtn, this.bookBtn, this.lockBtn, this.fullscreenBtn, this.replayBtn, this.cameraBtn]) {
+    for (const btn of [this.mapBtn, this.bookBtn, this.lockBtn, this.fullscreenBtn, this.cameraBtn]) {
       const rect = btn.hitArea as Rectangle;
       const size = this.touchSize / btn.scale.x;
       rect.x = rect.y = -size / 2;
@@ -216,7 +194,6 @@ export class DiegeticHUD extends Container {
       item.portrait.tint = lit ? 0xffffff : 0x2f1c0e;
       item.portrait.alpha = lit ? 1 : 0.48;
     }
-    this.replayBtn.visible = rescued.length >= this.totalAnimals && Boolean(this.onReplayShuffle);
   }
 
   celebrateRescue(id: AnimalId): void {
@@ -246,13 +223,6 @@ export class DiegeticHUD extends Container {
 
     this.fullscreenBtn.scale.x += (0.68 - this.fullscreenBtn.scale.x) * Math.min(1, dt * 10);
     this.fullscreenBtn.scale.y = this.fullscreenBtn.scale.x;
-
-    if (this.replayBtn.visible) {
-      this.replayPulse += dt * 3.2;
-      const targetReplay = 0.8 + Math.sin(this.replayPulse) * 0.05;
-      this.replayBtn.scale.x += (targetReplay - this.replayBtn.scale.x) * Math.min(1, dt * 8);
-      this.replayBtn.scale.y = this.replayBtn.scale.x;
-    }
 
     for (const item of this.medallions.values()) {
       item.wrap.scale.x += (1 - item.wrap.scale.x) * Math.min(1, dt * 8);

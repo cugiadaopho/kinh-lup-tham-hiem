@@ -51,7 +51,7 @@ interface ActiveBiomeRuntime {
   nameBanner: NamePronunciationBanner;
   intro: StoryIntroOverlay;
   discoveryGuide?: DiscoveryGuide;
-  pendingCompletion: boolean;
+  completionReady: boolean;
   lastRescued?: AnimalId;
 }
 
@@ -90,6 +90,7 @@ export class GameApp {
   private isSwitchingBiome = false;
 
   private stageScale = 1;
+  private stageScaleY = 1;
   private stageOffsetX = 0;
   private stageOffsetY = 0;
   private pausedByModal = false;
@@ -180,6 +181,7 @@ export class GameApp {
     this.finishDialog = new AdventureFinishDialog(
       () => void this.advanceToNextBiome(),
       () => this.replayCurrentBiome(),
+      () => this.showCompletion(),
     );
     this.portraitAdventure = new PortraitAdventure({
       map: () => this.returnToWorldMap(),
@@ -335,7 +337,6 @@ export class GameApp {
           this.audio.playCameraShutter();
           this.openFieldGuide(id);
         },
-        () => this.showCompletion(),
       );
       this.activeBiomeRoot.addChild(hud);
 
@@ -381,7 +382,7 @@ export class GameApp {
         nameBanner,
         intro,
         discoveryGuide,
-        pendingCompletion: isBiomeComplete(biome, this.save),
+        completionReady: isBiomeComplete(biome, this.save),
         lastRescued: progress.rescuedAnimals.at(-1),
       };
       this.syncSceneControls(this.activeRuntime);
@@ -414,6 +415,7 @@ export class GameApp {
 
   private unmountActiveBiome(): void {
     this.finishDialog.close();
+    this.finishDialog.setTriggerVisible(false);
     this.audio.enableCampOrchestra(false);
     if (this.activeRuntime) {
       this.activeRuntime.parallax.xrayWorldLayer.mask = null;
@@ -485,7 +487,7 @@ export class GameApp {
         if (this.activeRuntime !== runtime) return;
         const count = progress.rescuedAnimals.length;
         runtime.lantern.setLitCount(count, progress.nightLit);
-        if (completed) runtime.pendingCompletion = true;
+        if (completed) runtime.completionReady = true;
         if (isFinale) {
           runtime.parallax.setNightAmount(1);
           this.audio.playLanternGrandBloom();
@@ -563,8 +565,7 @@ export class GameApp {
 
   private showCompletion(): void {
     const runtime = this.activeRuntime;
-    if (!runtime || !isBiomeComplete(runtime.biome, this.save)) return;
-    runtime.pendingCompletion = false;
+    if (!runtime?.completionReady) return;
     this.finishDialog.open(runtime.biome, getNextBiome(runtime.biome));
   }
 
@@ -629,13 +630,15 @@ export class GameApp {
     const viewport = getGameViewport(vw, vh);
     this.portrait = viewport.portrait;
     this.stageScale = viewport.scale;
+    this.stageScaleY = viewport.scaleY;
     this.useMobileFieldGuide = this.portrait || (this.isTouchScreen() && Math.min(vw, vh) < 620);
     this.stageOffsetX = viewport.x;
     this.stageOffsetY = viewport.y;
 
-    this.worldRoot.scale.set(this.stageScale);
+    this.worldRoot.scale.set(this.stageScale, this.stageScaleY);
     this.worldRoot.position.set(this.stageOffsetX, this.stageOffsetY);
     this.portraitAdventure.setViewport(this.portrait, viewport.y, viewport.bottom);
+    this.finishDialog.placeTrigger(viewport.x + 10, viewport.y + Math.max(55, viewport.scale * 112));
     if (this.activeRuntime) {
       this.syncSceneControls(this.activeRuntime);
     }
@@ -648,13 +651,14 @@ export class GameApp {
     runtime.nameBanner.renderable = !this.portrait;
     runtime.nameBanner.eventMode = this.portrait ? 'none' : 'auto';
     runtime.discoveryGuide?.setExternalCopy(this.portrait);
+    runtime.encounters.setPortraitTouchTargets(this.portrait ? this.stageScale : undefined);
   }
 
   private screenToWorld(clientX: number, clientY: number): { x: number; y: number } {
     const rect = this.app.canvas.getBoundingClientRect();
     return {
       x: (clientX - rect.left - this.stageOffsetX) / this.stageScale,
-      y: (clientY - rect.top - this.stageOffsetY) / this.stageScale,
+      y: (clientY - rect.top - this.stageOffsetY) / this.stageScaleY,
     };
   }
 
@@ -679,7 +683,7 @@ export class GameApp {
     const rt = this.activeRuntime;
     const guide = rt.discoveryGuide;
     const fieldGuideShowing = this.isFieldGuideShowing();
-    if (rt.pendingCompletion && !fieldGuideShowing) this.showCompletion();
+    this.finishDialog.setTriggerVisible(!this.portrait && rt.completionReady && !fieldGuideShowing);
     const gameplayActive = !rt.intro.isBlockingGameplay() && !fieldGuideShowing && !this.finishDialog.isOpen;
     p.draggingItem = rt.encounters.isDraggingProp();
 
@@ -705,7 +709,7 @@ export class GameApp {
 
     if (guide) {
       guide.update(dt, gameplayActive);
-      const lensActive = gameplayActive && !guide.hidesLens && !awaitingFirstTouch;
+      const lensActive = gameplayActive && !rt.completionReady && !guide.hidesLens && !awaitingFirstTouch;
       if (lensActive !== rt.lens.isActive()) rt.lens.setActive(lensActive);
     }
 
@@ -735,7 +739,7 @@ export class GameApp {
         preview: guide?.inspected,
         rescued: rt.lastRescued ? getAnimalById(rt.lastRescued) : undefined,
         languages: this.save.selectedLanguages,
-        complete: isBiomeComplete(rt.biome, this.save),
+        complete: rt.completionReady,
       });
     }
     this.fieldGuide.update(dt, p.rawX, p.rawY);
