@@ -1,7 +1,8 @@
-import { Container, Graphics, Sprite, Texture } from 'pixi.js';
+import { Container, Graphics, Sprite, Text, Texture } from 'pixi.js';
 import type { FoleyAudioEngine } from '../audio/FoleyAudioEngine';
 import type { BiomeId, ChapterId } from '../core/EventBus';
 import { getBiomeProgress, type IPlatformAdapter, type SaveState } from '../core/PlatformAdapter';
+import { getSuggestedBiome } from '../data/adventureProgress';
 import {
   CHAPTERS,
   WORLD_HEIGHT,
@@ -27,6 +28,8 @@ interface UnlockedIslandRuntime {
   miniLens: Sprite;
   pill: Graphics;
   progressDots: Graphics[];
+  recommendation: Container;
+  recommendationLabel: Text;
   phaseOffset: number;
 }
 
@@ -49,6 +52,7 @@ export class WorldMapScene extends Container {
 
   private activeChapter: ChapterId = 1;
   private lastSave: SaveState | null = null;
+  private preferredBiome?: BiomeId;
   private switchingChapter = false;
 
   private cloudVeil = new Container();
@@ -272,7 +276,7 @@ export class WorldMapScene extends Container {
       this.rebuildChapterIslands(chapter);
       this.redrawChapterGems();
       if (this.lastSave) {
-        this.syncProgress(this.lastSave);
+        this.syncProgress(this.lastSave, this.preferredBiome);
       }
     } finally {
       this.switchingChapter = false;
@@ -313,6 +317,22 @@ export class WorldMapScene extends Container {
     miniLens.position.set(46, -52);
     hotspot.addChild(miniLens);
 
+    const recommendation = new Container();
+    recommendation.visible = false;
+    const highlight = new Graphics()
+      .circle(46, -52, 63)
+      .stroke({ width: 7, color: 0xffed9e })
+      .roundRect(-175, 20, 350, 100, 35)
+      .fill({ color: 0x253823 })
+      .stroke({ width: 4, color: 0xffd57d });
+    const recommendationLabel = new Text({
+      style: { fontFamily: 'system-ui, sans-serif', fontSize: 34, fontWeight: '800', fill: 0xfff3d1, align: 'center' },
+    });
+    recommendationLabel.anchor.set(0.5);
+    recommendationLabel.position.set(0, 70);
+    recommendation.addChild(highlight, recommendationLabel);
+    hotspot.addChild(recommendation);
+
     const dotRow = new Container();
     dotRow.position.set(0, 134);
     const pill = new Graphics();
@@ -351,6 +371,8 @@ export class WorldMapScene extends Container {
       miniLens,
       pill,
       progressDots,
+      recommendation,
+      recommendationLabel,
       phaseOffset,
     });
   }
@@ -402,9 +424,17 @@ export class WorldMapScene extends Container {
     this.cloudVeil.visible = false;
   }
 
-  syncProgress(save: SaveState): void {
+  syncProgress(save: SaveState, preferred?: BiomeId): void {
     this.lastSave = save;
+    this.preferredBiome = preferred;
+    const suggested = getSuggestedBiome(save, preferred);
+    const hasProgress = Object.values(save.biomes).some((progress) => progress?.rescuedAnimals.length);
     for (const [biomeId, island] of this.unlockedIslands.entries()) {
+      island.recommendation.visible = biomeId === suggested?.id;
+      if (island.recommendation.visible) {
+        island.recommendationLabel.text = `${hasProgress ? 'Chơi tiếp' : 'Bắt đầu'}\n${island.biome.nameVi}`;
+        island.recommendationLabel.scale.set(Math.min(1, 310 / island.recommendationLabel.width));
+      }
       const progress = getBiomeProgress(save, biomeId);
       const count = progress.rescuedAnimals.length;
       island.progressDots.forEach((d, idx) => {

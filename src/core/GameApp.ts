@@ -1,6 +1,7 @@
 import { Application, Container, Graphics, Texture } from 'pixi.js';
 import { BilingualSpeechEngine } from '../audio/BilingualSpeechEngine';
 import { FoleyAudioEngine } from '../audio/FoleyAudioEngine';
+import { getNextBiome, getSuggestedBiome, isBiomeComplete } from '../data/adventureProgress';
 import {
   WORLD_HEIGHT,
   WORLD_WIDTH,
@@ -15,8 +16,10 @@ import { BiomeEncounters } from '../gameplay/BiomeEncounters';
 import { StarlightLantern } from '../gameplay/StarlightLantern';
 import { UnifiedInput } from '../input/UnifiedInput';
 import { DiegeticHUD } from '../ui/DiegeticHUD';
+import { AdventureFinishDialog } from '../ui/AdventureFinishDialog';
 import { DiscoveryGuide } from '../ui/DiscoveryGuide';
 import { LivingFieldGuide } from '../ui/LivingFieldGuide';
+import { MobileFieldGuide } from '../ui/MobileFieldGuide';
 import { NamePronunciationBanner } from '../ui/NamePronunciationBanner';
 import { ParentalGateModal } from '../ui/ParentalGateModal';
 import { PainterlyTextures } from '../visuals/PainterlyTextures';
@@ -45,6 +48,7 @@ interface ActiveBiomeRuntime {
   nameBanner: NamePronunciationBanner;
   intro: StoryIntroOverlay;
   discoveryGuide?: DiscoveryGuide;
+  pendingCompletion: boolean;
 }
 
 /**
@@ -69,6 +73,9 @@ export class GameApp {
   private input!: UnifiedInput;
   private worldMap!: WorldMapScene;
   private fieldGuide!: LivingFieldGuide;
+  private mobileFieldGuide!: MobileFieldGuide;
+  private finishDialog!: AdventureFinishDialog;
+  private useMobileFieldGuide = false;
   private parentModal!: ParentalGateModal;
 
   private activeRuntime: ActiveBiomeRuntime | null = null;
@@ -137,6 +144,10 @@ export class GameApp {
     );
     this.worldMap.syncProgress(this.save);
     this.worldRoot.addChild(this.worldMap);
+    const suggested = getSuggestedBiome(this.save);
+    if (suggested && suggested.chapter !== 1) {
+      void this.worldMap.switchChapter(suggested.chapter, true).catch(() => {});
+    }
 
     // 5. Shared Multi-Biome Living Field Guide Sketchbook (accessible from World Map & every Biome!)
     this.fieldGuide = new LivingFieldGuide(
@@ -154,6 +165,16 @@ export class GameApp {
       (animalId, stickers) => this.saveAnimalStickers(animalId, stickers),
     );
     this.worldRoot.addChild(this.fieldGuide);
+    this.mobileFieldGuide = new MobileFieldGuide(
+      this.speech,
+      () => this.audio.unlock(),
+      () => this.speech.stop(),
+      (animalId, stickers) => this.saveAnimalStickers(animalId, stickers),
+    );
+    this.finishDialog = new AdventureFinishDialog(
+      () => void this.advanceToNextBiome(),
+      () => this.replayCurrentBiome(),
+    );
 
     // 6. Adult Parental Gate Modal
     this.parentModal = new ParentalGateModal(
@@ -295,7 +316,7 @@ export class GameApp {
           this.audio.playCameraShutter();
           this.openFieldGuide(id);
         },
-        () => this.replayCurrentBiome(),
+        () => this.showCompletion(),
       );
       hud.setTouchTargets(this.stageScale, this.isTouchScreen());
       this.activeBiomeRoot.addChild(hud);
@@ -342,6 +363,7 @@ export class GameApp {
         nameBanner,
         intro,
         discoveryGuide,
+        pendingCompletion: isBiomeComplete(biome, this.save),
       };
 
       // Restore saved progress for THIS specific biome
@@ -371,6 +393,7 @@ export class GameApp {
   }
 
   private unmountActiveBiome(): void {
+    this.finishDialog.close();
     this.audio.enableCampOrchestra(false);
     if (this.activeRuntime) {
       this.activeRuntime.parallax.xrayWorldLayer.mask = null;
@@ -390,7 +413,7 @@ export class GameApp {
     this.unmountActiveBiome();
     // Free active biome GPU textures cleanly when returning to World Map!
     void this.loader.unloadActiveBiome();
-    this.worldMap.syncProgress(this.save);
+    this.worldMap.syncProgress(this.save, this.lastBiomeId);
     this.worldMap.showFromBiome();
   }
 
@@ -414,8 +437,8 @@ export class GameApp {
       }
 
       const climaxAnimal = runtime.biome.animals.find((a) => a.interaction === 'sky_climax');
-      const isFinale =
-        progress.rescuedAnimals.length >= runtime.biome.animals.length ||
+      const completed = isBiomeComplete(runtime.biome, this.save);
+      const isFinale = completed ||
         (climaxAnimal !== undefined && climaxAnimal.id === id);
 
       if (isFinale) {
@@ -425,14 +448,14 @@ export class GameApp {
 
       runtime.parallax.setRescuedCount(progress.rescuedAnimals.length);
       runtime.hud.syncRescued(progress.rescuedAnimals);
-      this.worldMap.syncProgress(this.save);
+      this.worldMap.syncProgress(this.save, runtime.biome.id);
       runtime.hud.celebrateRescue(id);
       runtime.discoveryGuide?.animalRescued(id);
 
       // Show and pronounce the animal name in the selected languages.
       runtime.nameBanner.showAnimal(id);
       window.setTimeout(() => {
-        if (!this.pausedByModal && !this.fieldGuide.isShowing() && this.activeRuntime === runtime) {
+        if (!this.pausedByModal && !this.isFieldGuideShowing() && this.activeRuntime === runtime) {
           this.speech.speakRescued(id, (lang) => runtime.nameBanner.setSpeakingLang(lang));
         }
       }, 360);
@@ -441,6 +464,7 @@ export class GameApp {
         if (this.activeRuntime !== runtime) return;
         const count = progress.rescuedAnimals.length;
         runtime.lantern.setLitCount(count, progress.nightLit);
+        if (completed) runtime.pendingCompletion = true;
         if (isFinale) {
           runtime.parallax.setNightAmount(1);
           this.audio.playLanternGrandBloom();
@@ -451,7 +475,7 @@ export class GameApp {
           window.setTimeout(() => {
             if (
               !this.pausedByModal &&
-              !this.fieldGuide.isShowing() &&
+              !this.isFieldGuideShowing() &&
               this.activeScene === 'biome' &&
               this.activeRuntime === runtime
             ) {
@@ -482,7 +506,12 @@ export class GameApp {
       this.activeRuntime.lens.setActive(false);
     }
     const targetBiome = this.activeRuntime?.biome.id ?? this.lastBiomeId;
-    this.fieldGuide.open(this.save, targetBiome, focus);
+    if (this.useMobileFieldGuide) this.mobileFieldGuide.open(this.save, targetBiome, focus);
+    else this.fieldGuide.open(this.save, targetBiome, focus);
+  }
+
+  private isFieldGuideShowing(): boolean {
+    return this.fieldGuide.isShowing() || this.mobileFieldGuide.isOpen;
   }
 
   private openParentGate(): void {
@@ -504,10 +533,41 @@ export class GameApp {
     this.speech.setMuted(this.save.muted);
     this.speech.setSelectedLanguages(this.save.selectedLanguages);
     this.fieldGuide.close();
+    this.mobileFieldGuide.close();
     this.worldMap.syncProgress(this.save);
     if (this.activeScene === 'biome') {
       this.returnToWorldMap();
     }
+  }
+
+  private showCompletion(): void {
+    const runtime = this.activeRuntime;
+    if (!runtime || !isBiomeComplete(runtime.biome, this.save)) return;
+    runtime.pendingCompletion = false;
+    this.finishDialog.open(runtime.biome, getNextBiome(runtime.biome));
+  }
+
+  private async advanceToNextBiome(): Promise<void> {
+    const runtime = this.activeRuntime;
+    if (!runtime || this.isSwitchingBiome || !isBiomeComplete(runtime.biome, this.save)) return;
+    const next = getNextBiome(runtime.biome);
+    this.finishDialog.close();
+    if (!next) {
+      this.returnToWorldMap();
+      return;
+    }
+
+    this.speech.clearVoiceBuffers();
+    this.audio.unlock();
+    this.audio.playWindWhoosh();
+    this.platform.triggerHaptic('pop');
+    try {
+      await this.enterBiome(next.id);
+    } catch {
+      this.returnToWorldMap();
+      return;
+    }
+    void this.worldMap.switchChapter(next.chapter, true).catch(() => {});
   }
 
   /** Replays the current biome with brand-new creative hiding spots while keeping Stickers & all other worlds! */
@@ -516,14 +576,20 @@ export class GameApp {
     if (!rt || this.isSwitchingBiome) return;
     const biomeId = rt.biome.id;
     const progress = getBiomeProgress(this.save, biomeId);
+    const previousProgress = { ...progress };
     progress.rescuedAnimals = [];
     progress.nightLit = false;
     progress.variantSeed = (progress.variantSeed ?? 0) + 1;
     this.platform.persistSave(this.save);
-    this.worldMap.syncProgress(this.save);
+    this.worldMap.syncProgress(this.save, biomeId);
     this.audio.playWindWhoosh();
     this.platform.triggerHaptic('pop');
-    void this.enterBiome(biomeId);
+    this.speech.clearVoiceBuffers();
+    void this.enterBiome(biomeId).catch(() => {
+      this.save.biomes[biomeId] = previousProgress;
+      this.platform.persistSave(this.save);
+      this.returnToWorldMap();
+    });
   }
 
   private isTouchScreen(): boolean {
@@ -540,6 +606,7 @@ export class GameApp {
     const vw = this.mountEl.clientWidth || window.innerWidth;
     const vh = this.mountEl.clientHeight || window.innerHeight;
     this.stageScale = Math.min(vw / WORLD_WIDTH, vh / WORLD_HEIGHT);
+    this.useMobileFieldGuide = this.isTouchScreen() && Math.min(vw, vh) < 620;
     this.stageOffsetX = (vw - WORLD_WIDTH * this.stageScale) * 0.5;
     this.stageOffsetY = (vh - WORLD_HEIGHT * this.stageScale) * 0.5;
 
@@ -577,7 +644,9 @@ export class GameApp {
 
     const rt = this.activeRuntime;
     const guide = rt.discoveryGuide;
-    const gameplayActive = !rt.intro.isBlockingGameplay() && !this.fieldGuide.isShowing();
+    const fieldGuideShowing = this.isFieldGuideShowing();
+    if (rt.pendingCompletion && !fieldGuideShowing) this.showCompletion();
+    const gameplayActive = !rt.intro.isBlockingGameplay() && !fieldGuideShowing && !this.finishDialog.isOpen;
     p.draggingItem = rt.encounters.isDraggingProp();
 
     if (gameplayActive && guide && !p.draggingItem) {
