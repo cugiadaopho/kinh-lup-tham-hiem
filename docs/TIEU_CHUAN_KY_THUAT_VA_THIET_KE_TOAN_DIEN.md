@@ -163,7 +163,7 @@ kinh-lup-tham-hiem/
     │   ├── biomes.ts                   # Cổng xuất BIOMES, getBiomeById, getUnlockedBiomes, getAnimalById, getAnimalName
     │   └── biomes/
     │       ├── forest.ts               # Cấu hình Màn 1: Khu Rừng Nắng Sớm
-    │       ├── garden.ts               # Cấu hình Màn 2: Vườn Cỡ Hạt Đậu
+    │       ├── garden.ts               # Cấu hình Màn 2: Vườn Cỏ Ba Lá
     │       └── upcoming.ts             # Các đảo xem trước (coral, snow...)
     ├── input/
     │   └── UnifiedInput.ts             # Input thống nhất chuột/cảm ứng, Offset Lens -64px, Palm Rejection, Magnetic Snap
@@ -325,15 +325,15 @@ Khóa lưu trữ: `kinh_lup_tham_hiem_save_v3` (tự động migrate sạch từ
 | Chương | Màn | Tên Thế Giới | 6 Loài Vật | Trạng thái |
 | :---: | :-: | :--- | :--- | :---: |
 | **Ch.1** | 1 | **Khu Rừng Nắng Sớm** *(Sunlit Forest)* | Thỏ Nâu, Sóc Đỏ, Nhím Gai, Ếch Cây, Tắc Kè Hoa, Cú Mèo Trắng | **Hoàn thiện** |
-| **Ch.1** | 2 | **Vườn Cỡ Hạt Đậu** *(Tiny Clover Garden)* | Kiến Thợ, Ốc Sên, Bướm Chúa, Bọ Rùa, Ong Mật, Đom Đóm | **Hoàn thiện** |
-| **Ch.1** | 3 | **Đáy Biển San Hô** *(Coral Reef Cove)* | Cá Hề, Sao Biển, Bạch Tuộc Con, Rùa Biển, Cá Ngựa, Sứa Phát Sáng | **Hoàn thiện** |
-| **Ch.1** | 4 | **Vùng Tuyết Cực Quang** *(Snowy Aurora Peaks)* | Chim Cánh Cụt, Hải Cẩu Bông, Cáo Tuyết, Thỏ Bắc Cực, Tuần Lộc Con, Gấu Trắng | **Hoàn thiện** |
+| **Ch.1** | 2 | **Vườn Cỏ Ba Lá** *(Tiny Clover Garden)* | Kiến Thợ, Ốc Sên, Bướm Chúa, Bọ Rùa, Ong Mật, Đom Đóm | **Hoàn thiện** |
+| **Ch.1** | 3 | **Rạn San Hô** *(Coral Reef Cove)* | Cá Hề, Sao Biển, Bạch Tuộc Con, Rùa Biển, Cá Ngựa, Sứa Phát Sáng | **Hoàn thiện** |
+| **Ch.1** | 4 | **Xứ Tuyết Lung Linh** *(Snowy Aurora Peaks)* | Chim Cánh Cụt, Hải Cẩu Bông, Cáo Tuyết, Thỏ Bắc Cực, Tuần Lộc Con, Gấu Trắng | **Hoàn thiện** |
 | **Ch.2** | 5 | **Thảo Nguyên Nắng Gió** *(Golden Savanna)* | Hươu Cao Cổ Con, Voi Con, Sư Tử Con, Chồn Meerkat, Ngựa Vằn, Chim Hồng Hạc | **Hoàn thiện** |
-| **Ch.2** | 6 | **Nông Trại Hạnh Phúc** *(Cozy Farm)* | Gà Con, Cừu Bông, Bê Con, Lợn Hồng, Vịt Bầu, Mèo Mướp | **Hoàn thiện** |
+| **Ch.2** | 6 | **Nông Trại Vui Vẻ** *(Cozy Farm)* | Gà Con, Cừu Bông, Bê Con, Lợn Hồng, Vịt Bầu, Mèo Mướp | **Hoàn thiện** |
 | **Ch.2** | 7 | **Rừng Mưa Nhiệt Đới** *(Tropical Rainforest)* | Khỉ Con, Vẹt Cầu Vồng, Lười Nâu, Gấu Trúc Đỏ, Ếch Phi Tiêu, Chim Toucan | **Hoàn thiện** |
 | **Ch.2** | 8 | **Ốc Đảo Sa Mạc** *(Desert Oasis)* | Cáo Tai To Fennec, Lạc Đà Con, Rùa Sa Mạc, Tắc Kè Cát, Bọ Hung Vàng, Cú Sa Mạc | **Hoàn thiện** |
-| **Ch.3** | 9 | **Đầm Lầy Hoa Sen** *(Lotus Pond)* | Chuồn Chuồn, Vịt Trời, Cá Chép Koi, Rái Cá, Cò Trắng, Dế Mèn | **Hoàn thiện** |
-| **Ch.3** | 10 | **Vương Quốc Khủng Long** *(Friendly Dino Valley)* | Khủng Long Cổ Dài, Khủng Long 3 Sừng, Khủng Long Bay, Khủng Long Gai, T-Rex Con, Rùa Cổ Đại | **Hoàn thiện** |
+| **Ch.3** | 9 | **Hồ Sen** *(Lotus Pond)* | Chuồn Chuồn, Vịt Trời, Cá Chép Koi, Rái Cá, Cò Trắng, Dế Mèn | **Hoàn thiện** |
+| **Ch.3** | 10 | **Thung Lũng Khủng Long** *(Friendly Dino Valley)* | Khủng Long Cổ Dài, Khủng Long 3 Sừng, Khủng Long Bay, Khủng Long Gai, T-Rex Con, Rùa Cổ Đại | **Hoàn thiện** |
 | **Ch.3** | 11 | **Thung Lũng Tre Xanh** *(Bamboo Valley)* | Gấu Trúc Lớn, Sếu Đầu Đỏ, Gấu Mèo Tanuki, Khỉ Tuyết, Cá Vàng, Đom Đóm Lam | **Hoàn thiện** |
 | **Ch.3** | 12 | **Khu Vườn Trên Mây** *(Cloud Kingdom Finale)* | Kỳ Lân Con, Cừu Mây, Rồng Sao Tí Hon, Chim Phượng Hoàng Con, Sóc Cánh Bạc, Cá Voi Bay | **Hoàn thiện** |
 

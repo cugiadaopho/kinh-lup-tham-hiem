@@ -1,11 +1,11 @@
 import type { BiomeConfig } from '../types';
 
-/** Màn 9 (Chương 3): Đầm Lầy Hoa Sen (Lotus Pond — 6 Peaceful Pond Friends!) */
+/** Màn 9 (Chương 3): Hồ Sen (Lotus Pond) */
 export const LOTUS_BIOME: BiomeConfig = {
   id: 'lotus',
   chapter: 3,
   order: 0,
-  nameVi: 'Đầm Lầy Hoa Sen',
+  nameVi: 'Hồ Sen',
   nameEn: 'Lotus Pond',
   unlocked: true,
   mapX: 445,

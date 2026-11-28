@@ -1,11 +1,11 @@
 import type { BiomeConfig } from '../types';
 
-/** Màn 6 (Chương 2): Nông Trại Hạnh Phúc (Cozy Farm — 6 Farmyard Friends!) */
+/** Màn 6 (Chương 2): Nông Trại Vui Vẻ (Cozy Farm — 6 Farmyard Friends!) */
 export const FARM_BIOME: BiomeConfig = {
   id: 'farm',
   chapter: 2,
   order: 1,
-  nameVi: 'Nông Trại Hạnh Phúc',
+  nameVi: 'Nông Trại Vui Vẻ',
   nameEn: 'Cozy Farm',
   unlocked: true,
   mapX: 445,

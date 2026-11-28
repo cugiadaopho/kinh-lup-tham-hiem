@@ -1,11 +1,11 @@
 import type { BiomeConfig } from '../types';
 
-/** Màn 10 (Chương 3): Vương Quốc Khủng Long (Friendly Dino Valley — 6 Cute Baby Dinos!) */
+/** Màn 10 (Chương 3): Thung Lũng Khủng Long (Friendly Dino Valley) */
 export const DINO_BIOME: BiomeConfig = {
   id: 'dino',
   chapter: 3,
   order: 1,
-  nameVi: 'Vương Quốc Khủng Long',
+  nameVi: 'Thung Lũng Khủng Long',
   nameEn: 'Friendly Dino Valley',
   unlocked: true,
   mapX: 445,

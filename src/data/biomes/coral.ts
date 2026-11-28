@@ -1,11 +1,11 @@
 import type { BiomeConfig } from '../types';
 
-/** Màn 3: Đáy Biển San Hô (Coral Reef Cove — 6 Ocean Friends!) */
+/** Màn 3: Rạn San Hô (Coral Reef Cove — 6 Ocean Friends!) */
 export const CORAL_BIOME: BiomeConfig = {
   id: 'coral',
   chapter: 1,
   order: 2,
-  nameVi: 'Đáy Biển San Hô',
+  nameVi: 'Rạn San Hô',
   nameEn: 'Coral Reef Cove',
   unlocked: true,
   mapX: 1110,

@@ -1,5 +1,5 @@
 const CACHE_PREFIX = 'kinh-lup-tham-hiem-';
-const CACHE_NAME = `${CACHE_PREFIX}v7`;
+const CACHE_NAME = `${CACHE_PREFIX}v8`;
 
 // Ultra-light precache: core shell + World Map only (< 350 KB!).
 // Each Biome's WebP art & cute bilingual MP3 voiceovers are lazy-cached on first visit!

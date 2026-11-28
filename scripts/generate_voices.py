@@ -30,25 +30,25 @@ CLIPS = {
     "owl": {"vi": "Cú Mèo Trắng!", "en": "Snowy Owl!", "zh": "雪鸮！", "ja": "しろふくろう！", "ko": "흰올빼미!", "fr": "Harfang Blanc!", "es": "Búho Nival!", "de": "Schneeeule!"},
     "celebrate": {"vi": "Hoan hô, chiếc đèn sao sáng rực rồi", "en": "Hooray! The starlight lantern is glowing!", "zh": "太棒啦，星星灯亮起来了！", "ja": "やったね！ほしのランタンがひかったよ！", "ko": "와아, 별빛 등불이 반짝반짝 빛나요!", "fr": "Bravo ! La lanterne étoilée brille !", "es": "¡Bravo! ¡La linterna de estrellas brilla!", "de": "Hurra! Die Sternenlaterne leuchtet!"},
 
-    # === Màn 2: Vườn Cỡ Hạt Đậu ===
+    # === Màn 2: Vườn Cỏ Ba Lá ===
     "ant": {"vi": "Kiến Thợ!", "en": "Worker Ant!", "zh": "小工蚁！", "ja": "はたらきあり！", "ko": "일개미!", "fr": "Fourmi!", "es": "Hormiga!", "de": "Ameise!"},
     "snail": {"vi": "Ốc Sên!", "en": "Garden Snail!", "zh": "小蜗牛！", "ja": "かたつむり！", "ko": "달팽이!", "fr": "Escargot!", "es": "Caracol!", "de": "Schnecke!"},
     "butterfly": {"vi": "Bướm Chúa!", "en": "Monarch Butterfly!", "zh": "帝王蝶！", "ja": "おおかばまだら！", "ko": "제왕나비!", "fr": "Papillon Monarque!", "es": "Mariposa Monarca!", "de": "Monarchfalter!"},
     "ladybug": {"vi": "Bọ Rùa!", "en": "Ladybug!", "zh": "小瓢虫！", "ja": "てんとうむし！", "ko": "무당벌레!", "fr": "Coccinelle!", "es": "Mariquita!", "de": "Marienkäfer!"},
     "bee": {"vi": "Ong Mật!", "en": "Honeybee!", "zh": "小蜜蜂！", "ja": "みつばち！", "ko": "꿀벌!", "fr": "Abeille!", "es": "Abeja!", "de": "Honigbiene!"},
     "firefly": {"vi": "Đom Đóm!", "en": "Firefly!", "zh": "小萤火虫！", "ja": "ほたる！", "ko": "반딧불이!", "fr": "Luciole!", "es": "Luciérnaga!", "de": "Glühwürmchen!"},
-    "garden_celebrate": {"vi": "Tuyệt vời, khu vườn tí hon sáng lung linh rồi", "en": "Wonderful! The tiny garden is sparkling!", "zh": "太美啦，小小花园闪闪发光了！", "ja": "すてき！ちいさなにわがキラキラひかったよ！", "ko": "멋져요, 작은 정원이 반짝반짝 빛나요!", "fr": "Merveilleux ! Le petit jardin brille !", "es": "¡Maravilloso! ¡El pequeño jardín brilla!", "de": "Wunderbar! Der kleine Garten funkelt!"},
+    "garden_celebrate": {"vi": "Tuyệt vời, vườn cỏ ba lá sáng lung linh rồi", "en": "Wonderful! The tiny garden is sparkling!", "zh": "太美啦，小小花园闪闪发光了！", "ja": "すてき！ちいさなにわがキラキラひかったよ！", "ko": "멋져요, 작은 정원이 반짝반짝 빛나요!", "fr": "Merveilleux ! Le petit jardin brille !", "es": "¡Maravilloso! ¡El pequeño jardín brilla!", "de": "Wunderbar! Der kleine Garten funkelt!"},
 
-    # === Màn 3: Đáy Biển San Hô ===
+    # === Màn 3: Rạn San Hô ===
     "clownfish": {"vi": "Cá Hề!", "en": "Clownfish!", "zh": "小丑鱼！", "ja": "くまのみ！", "ko": "흰동가리!", "fr": "Poisson-Clown!", "es": "Pez Payaso!", "de": "Clownfisch!"},
     "starfish": {"vi": "Sao Biển!", "en": "Starfish!", "zh": "小海星！", "ja": "ひとで！", "ko": "불가사리!", "fr": "Étoile de Mer!", "es": "Estrella de Mar!", "de": "Seestern!"},
     "octopus": {"vi": "Bạch Tuộc Con!", "en": "Baby Octopus!", "zh": "小章鱼！", "ja": "こたこ！", "ko": "아기 문어!", "fr": "Bébé Pieuvre!", "es": "Pulpito!", "de": "Baby-Krake!"},
     "turtle": {"vi": "Rùa Biển!", "en": "Sea Turtle!", "zh": "小海龟！", "ja": "うみがめ！", "ko": "바다거북!", "fr": "Tortue de Mer!", "es": "Tortuga Marina!", "de": "Meeresschildkröte!"},
     "seahorse": {"vi": "Cá Ngựa!", "en": "Seahorse!", "zh": "小海马！", "ja": "たつのおとしご！", "ko": "해마!", "fr": "Hippocampe!", "es": "Caballito de Mar!", "de": "Seepferdchen!"},
     "jellyfish": {"vi": "Sứa Phát Sáng!", "en": "Glowing Jellyfish!", "zh": "发光水母！", "ja": "ひかるくらげ！", "ko": "빛나는 해파리!", "fr": "Méduse Lumineuse!", "es": "Medusa Brillante!", "de": "Leuchtqualle!"},
-    "coral_celebrate": {"vi": "Hoan hô, đáy biển san hô tỏa sáng rồi", "en": "Hooray! The coral reef is glowing!", "zh": "太棒啦，珊瑚海发光啦！", "ja": "やったね！さんごのうみがひかったよ！", "ko": "와아, 산호 바다가 빛나요!", "fr": "Bravo ! Le récif de corail brille !", "es": "¡Bravo! ¡El arrecife de coral brilla!", "de": "Hurra! Das Korallenriff leuchtet!"},
+    "coral_celebrate": {"vi": "Hoan hô, rạn san hô tỏa sáng rồi", "en": "Hooray! The coral reef is glowing!", "zh": "太棒啦，珊瑚海发光啦！", "ja": "やったね！さんごのうみがひかったよ！", "ko": "와아, 산호 바다가 빛나요!", "fr": "Bravo ! Le récif de corail brille !", "es": "¡Bravo! ¡El arrecife de coral brilla!", "de": "Hurra! Das Korallenriff leuchtet!"},
 
-    # === Màn 4: Vùng Tuyết Cực Quang ===
+    # === Màn 4: Xứ Tuyết Lung Linh ===
     "penguin": {"vi": "Chim Cánh Cụt!", "en": "Baby Penguin!", "zh": "小企鹅！", "ja": "ぺんぎん！", "ko": "아기 펭귄!", "fr": "Bébé Manchot!", "es": "Pingüinito!", "de": "Kleiner Pinguin!"},
     "seal": {"vi": "Hải Cẩu Bông!", "en": "Baby Seal!", "zh": "小海豹！", "ja": "あざらし！", "ko": "아기 물범!", "fr": "Bébé Phoque!", "es": "Foquita!", "de": "Kleine Robbe!"},
     "arctic_fox": {"vi": "Cáo Tuyết!", "en": "Arctic Fox!", "zh": "北极狐！", "ja": "ほっきょくぎつね！", "ko": "북극여우!", "fr": "Renard Polaire!", "es": "Zorro Ártico!", "de": "Polarfuchs!"},
@@ -66,7 +66,7 @@ CLIPS = {
     "flamingo": {"vi": "Chim Hồng Hạc!", "en": "Flamingo!", "zh": "火烈鸟！", "ja": "ふらみんご！", "ko": "홍학!", "fr": "Flamant Rose!", "es": "Flamenco!", "de": "Flamingo!"},
     "savanna_celebrate": {"vi": "Tuyệt vời, thảo nguyên đầy sao sáng rồi", "en": "Yay! The golden savanna is glowing!", "zh": "太棒啦，大草原闪闪发光啦！", "ja": "やったね！サバンナのよぞらがひかったよ！", "ko": "와아, 초원에 별빛이 가득해요!", "fr": "Bravo ! La savane étoilée brille !", "es": "¡Bravo! ¡La sabana brilla!", "de": "Hurra! Die Savanne funkelt!"},
 
-    # === Màn 6: Nông Trại Hạnh Phúc ===
+    # === Màn 6: Nông Trại Vui Vẻ ===
     "chick": {"vi": "Gà Con!", "en": "Baby Chick!", "zh": "小黄鸡！", "ja": "ひよこ！", "ko": "병아리!", "fr": "Poussin!", "es": "Pollito!", "de": "Küken!"},
     "sheep": {"vi": "Cừu Bông!", "en": "Fluffy Lamb!", "zh": "小绵羊！", "ja": "こひつじ！", "ko": "아기 양!", "fr": "Agneau!", "es": "Corderito!", "de": "Lämmchen!"},
     "piglet": {"vi": "Lợn Hồng!", "en": "Pink Piglet!", "zh": "小粉猪！", "ja": "こぶた！", "ko": "아기 돼지!", "fr": "Porcelet!", "es": "Cerdito!", "de": "Ferkel!"},
@@ -93,23 +93,23 @@ CLIPS = {
     "desert_owl": {"vi": "Cú Sa Mạc!", "en": "Desert Owl!", "zh": "沙漠猫头鹰！", "ja": "さばくふくろう！", "ko": "사막 올빼미!", "fr": "Chouette du Désert!", "es": "Búho del Desierto!", "de": "Wüsteneule!"},
     "desert_celebrate": {"vi": "Hoan hô, ốc đảo sa mạc đầy sao sáng", "en": "Hooray! The desert oasis is glowing!", "zh": "太棒啦，沙漠绿洲亮起来啦！", "ja": "やったね！オアシスがひかったよ！", "ko": "와아, 사막 오아시스가 빛나요!", "fr": "Bravo ! L'oasis brille !", "es": "¡Bravo! ¡El oasis brilla!", "de": "Hurra! Die Oase leuchtet!"},
 
-    # === Màn 9: Đầm Lầy Hoa Sen ===
+    # === Màn 9: Hồ Sen ===
     "cricket": {"vi": "Dế Mèn!", "en": "Meadow Cricket!", "zh": "小蟋蟀！", "ja": "こおろぎ！", "ko": "귀뚜라미!", "fr": "Grillon!", "es": "Grillo!", "de": "Grille!"},
     "otter": {"vi": "Rái Cá!", "en": "River Otter!", "zh": "小水獭！", "ja": "かわうそ！", "ko": "수달!", "fr": "Loutre!", "es": "Nutria!", "de": "Fischotter!"},
     "mallard": {"vi": "Vịt Trời!", "en": "Mallard Duck!", "zh": "绿头鸭！", "ja": "まがも！", "ko": "청둥오리!", "fr": "Canard Colvert!", "es": "Pato Silvestre!", "de": "Stockente!"},
     "koi": {"vi": "Cá Chép Koi!", "en": "Koi Fish!", "zh": "锦鲤！", "ja": "にしきごい！", "ko": "비단잉어!", "fr": "Carpe Koï!", "es": "Pez Koi!", "de": "Koi-Karpfen!"},
     "dragonfly": {"vi": "Chuồn Chuồn!", "en": "Dragonfly!", "zh": "小蜻蜓！", "ja": "とんぼ！", "ko": "잠자리!", "fr": "Libellule!", "es": "Libélula!", "de": "Libelle!"},
     "egret": {"vi": "Cò Trắng!", "en": "White Egret!", "zh": "小白鹭！", "ja": "しらさぎ！", "ko": "백로!", "fr": "Aigrette!", "es": "Garza Blanca!", "de": "Silberreiher!"},
-    "lotus_celebrate": {"vi": "Đẹp quá, đầm hoa sen sáng lung linh rồi", "en": "Lovely! The lotus pond is glowing!", "zh": "好美呀，荷花池闪亮啦！", "ja": "きれい！はすのいけがひかったよ！", "ko": "예뻐요, 연꽃 연못이 빛나요!", "fr": "Joli ! L'étang aux lotus brille !", "es": "¡Lindo! ¡El estanque de lotos brilla!", "de": "Schön! Der Lotusteich leuchtet!"},
+    "lotus_celebrate": {"vi": "Đẹp quá, hồ sen sáng lung linh rồi", "en": "Lovely! The lotus pond is glowing!", "zh": "好美呀，荷花池闪亮啦！", "ja": "きれい！はすのいけがひかったよ！", "ko": "예뻐요, 연꽃 연못이 빛나요!", "fr": "Joli ! L'étang aux lotus brille !", "es": "¡Lindo! ¡El estanque de lotos brilla!", "de": "Schön! Der Lotusteich leuchtet!"},
 
-    # === Màn 10: Vương Quốc Khủng Long ===
+    # === Màn 10: Thung Lũng Khủng Long ===
     "trex_cub": {"vi": "Khủng Long T-Rex!", "en": "Baby T-Rex!", "zh": "小霸王龙！", "ja": "てぃらのざうるす！", "ko": "아기 티렉스!", "fr": "Bébé T-Rex!", "es": "T-Rex Bebé!", "de": "Baby T-Rex!"},
     "triceratops": {"vi": "Khủng Long 3 Sừng!", "en": "Triceratops!", "zh": "小三角龙！", "ja": "とりけらとぷす！", "ko": "트리케라톱스!", "fr": "Tricératops!", "es": "Triceratops!", "de": "Triceratops!"},
     "stegosaurus": {"vi": "Khủng Long Gai!", "en": "Stegosaurus!", "zh": "小剑龙！", "ja": "すてござうるす！", "ko": "스테고사우루스!", "fr": "Stégosaure!", "es": "Estegosaurio!", "de": "Stegosaurus!"},
     "ancient_turtle": {"vi": "Rùa Cổ Đại!", "en": "Ancient Turtle!", "zh": "远古巨龟！", "ja": "こだいがめ！", "ko": "고대 거북!", "fr": "Tortue Ancienne!", "es": "Tortuga Antigua!", "de": "Urzeit-Schildkröte!"},
     "brachiosaurus": {"vi": "Khủng Long Cổ Dài!", "en": "Brachiosaurus!", "zh": "小腕龙！", "ja": "ぶらきおざうるす！", "ko": "브라키오사우루스!", "fr": "Brachiosaure!", "es": "Braquiosaurio!", "de": "Brachiosaurus!"},
     "pterodactyl": {"vi": "Thằn Lằn Bay!", "en": "Pterodactyl!", "zh": "小翼龙！", "ja": "プテロダクティルス！", "ko": "익룡!", "fr": "Ptérodactyle!", "es": "Pterodáctilo!", "de": "Flugsaurier!"},
-    "dino_celebrate": {"vi": "Hoan hô, vương quốc khủng long rực sáng rồi", "en": "Hooray! Dino valley is glowing!", "zh": "太棒啦，恐龙山谷亮起来啦！", "ja": "やったね！きょうりゅうのたにがひかったよ！", "ko": "와아, 공룡 왕국이 빛나요!", "fr": "Bravo ! La vallée des dinos brille !", "es": "¡Bravo! ¡El valle de dinos brilla!", "de": "Hurra! Das Dinotal leuchtet!"},
+    "dino_celebrate": {"vi": "Hoan hô, thung lũng khủng long rực sáng rồi", "en": "Hooray! Dino valley is glowing!", "zh": "太棒啦，恐龙山谷亮起来啦！", "ja": "やったね！きょうりゅうのたにがひかったよ！", "ko": "와아, 공룡 왕국이 빛나요!", "fr": "Bravo ! La vallée des dinos brille !", "es": "¡Bravo! ¡El valle de dinos brilla!", "de": "Hurra! Das Dinotal leuchtet!"},
 
     # === Màn 11: Thung Lũng Tre Xanh ===
     "giant_panda": {"vi": "Gấu Trúc Lớn!", "en": "Giant Panda!", "zh": "大熊猫！", "ja": "ぱんだ！", "ko": "대왕판다!", "fr": "Panda Géant!", "es": "Oso Panda!", "de": "Großer Panda!"},

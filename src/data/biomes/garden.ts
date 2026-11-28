@@ -1,11 +1,11 @@
 import type { BiomeConfig } from '../types';
 
-/** Màn 2: Vườn Cỡ Hạt Đậu (Macro Clover Garden — 6 Tiny Creatures!) */
+/** Màn 2: Vườn Cỏ Ba Lá (Tiny Clover Garden) */
 export const GARDEN_BIOME: BiomeConfig = {
   id: 'garden',
   chapter: 1,
   order: 1,
-  nameVi: 'Vườn Cỡ Hạt Đậu',
+  nameVi: 'Vườn Cỏ Ba Lá',
   nameEn: 'Tiny Clover Garden',
   unlocked: true,
   mapX: 485,

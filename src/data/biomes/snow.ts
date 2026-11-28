@@ -1,11 +1,11 @@
 import type { BiomeConfig } from '../types';
 
-/** Màn 4: Vùng Tuyết Cực Quang (Snowy Aurora Peaks — 6 Cozy Arctic Friends!) */
+/** Màn 4: Xứ Tuyết Lung Linh (Snowy Aurora Peaks) */
 export const SNOW_BIOME: BiomeConfig = {
   id: 'snow',
   chapter: 1,
   order: 3,
-  nameVi: 'Vùng Tuyết Cực Quang',
+  nameVi: 'Xứ Tuyết Lung Linh',
   nameEn: 'Snowy Aurora Peaks',
   unlocked: true,
   mapX: 1170,
