@@ -1,4 +1,4 @@
-import { Container, Sprite, Texture } from 'pixi.js';
+import { Container, Rectangle, Sprite, Texture } from 'pixi.js';
 import type { AnimalId } from '../core/EventBus';
 import { WORLD_HEIGHT, WORLD_WIDTH, type BiomeConfig } from '../data/biomes';
 import type { PainterlyTextures } from '../visuals/PainterlyTextures';
@@ -25,6 +25,7 @@ export class DiegeticHUD extends Container {
   private lastRescuedId: AnimalId | null = null;
   private bookBounce = 0;
   private replayPulse = 0;
+  private touchSize = 0;
 
   constructor(
     biome: BiomeConfig,
@@ -174,6 +175,40 @@ export class DiegeticHUD extends Container {
     this.addChild(this.cameraBtn);
   }
 
+  setTouchTargets(stageScale: number, touch: boolean): void {
+    this.touchSize = touch ? 44 / stageScale : 0;
+    const buttons = [this.mapBtn, this.bookBtn, this.lockBtn, this.fullscreenBtn, this.replayBtn, this.cameraBtn];
+    if (!this.touchSize) {
+      for (const btn of buttons) btn.hitArea = null;
+      this.mapBtn.position.set(66, 68);
+      this.bookBtn.position.set(152, 68);
+      this.lockBtn.position.set(WORLD_WIDTH - 62, 62);
+      this.fullscreenBtn.position.set(WORLD_WIDTH - 134, 62);
+      this.replayBtn.position.set(this.fullscreenBtn.visible ? WORLD_WIDTH - 210 : WORLD_WIDTH - 138, 64);
+      return;
+    }
+
+    const half = this.touchSize / 2;
+    const edge = half + 12;
+    const separation = this.touchSize + 12;
+    this.mapBtn.position.set(edge, edge);
+    this.bookBtn.position.set(edge + separation, edge);
+    this.lockBtn.position.set(WORLD_WIDTH - edge, edge);
+    this.fullscreenBtn.position.set(WORLD_WIDTH - edge - separation, edge);
+    this.replayBtn.position.set(WORLD_WIDTH - edge, edge + separation);
+    for (const btn of buttons) btn.hitArea = new Rectangle();
+    this.updateTouchTargets();
+  }
+
+  private updateTouchTargets(): void {
+    for (const btn of [this.mapBtn, this.bookBtn, this.lockBtn, this.fullscreenBtn, this.replayBtn, this.cameraBtn]) {
+      const rect = btn.hitArea as Rectangle;
+      const size = this.touchSize / btn.scale.x;
+      rect.x = rect.y = -size / 2;
+      rect.width = rect.height = size;
+    }
+  }
+
   syncRescued(rescued: AnimalId[]): void {
     for (const [id, item] of this.medallions.entries()) {
       const lit = rescued.includes(id);
@@ -233,5 +268,6 @@ export class DiegeticHUD extends Container {
         this.cameraBtn.visible = false;
       }
     }
+    if (this.touchSize) this.updateTouchTargets();
   }
 }

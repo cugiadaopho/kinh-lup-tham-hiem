@@ -15,6 +15,7 @@ import { BiomeEncounters } from '../gameplay/BiomeEncounters';
 import { StarlightLantern } from '../gameplay/StarlightLantern';
 import { UnifiedInput } from '../input/UnifiedInput';
 import { DiegeticHUD } from '../ui/DiegeticHUD';
+import { DiscoveryGuide } from '../ui/DiscoveryGuide';
 import { LivingFieldGuide } from '../ui/LivingFieldGuide';
 import { NamePronunciationBanner } from '../ui/NamePronunciationBanner';
 import { ParentalGateModal } from '../ui/ParentalGateModal';
@@ -43,6 +44,7 @@ interface ActiveBiomeRuntime {
   hud: DiegeticHUD;
   nameBanner: NamePronunciationBanner;
   intro: StoryIntroOverlay;
+  discoveryGuide?: DiscoveryGuide;
 }
 
 /**
@@ -273,6 +275,15 @@ export class GameApp {
       this.activeBiomeRoot.addChild(butterfly);
       this.activeBiomeRoot.addChild(lens);
 
+      const firstAnimal = biome.animals.find((animal) => animal.interaction === 'drag_feed');
+      const discoveryGuide = firstAnimal ? new DiscoveryGuide(
+        biome,
+        firstAnimal,
+        !progress.variantSeed && !progress.rescuedAnimals.includes(firstAnimal.id),
+        (hint) => this.speech.speakDiscoveryHint(hint),
+      ) : undefined;
+      if (discoveryGuide) this.activeBiomeRoot.addChild(discoveryGuide);
+
       const hud = new DiegeticHUD(
         biome,
         loaded.animalTextures,
@@ -286,6 +297,7 @@ export class GameApp {
         },
         () => this.replayCurrentBiome(),
       );
+      hud.setTouchTargets(this.stageScale, this.isTouchScreen());
       this.activeBiomeRoot.addChild(hud);
 
       const nameBanner = new NamePronunciationBanner(this.save.selectedLanguages, (id, lang) => {
@@ -329,6 +341,7 @@ export class GameApp {
         hud,
         nameBanner,
         intro,
+        discoveryGuide,
       };
 
       // Restore saved progress for THIS specific biome
@@ -386,6 +399,11 @@ export class GameApp {
       this.activeRuntime?.parallax.setNightAmount(nightAmount);
     });
 
+    this.bus.on('animal:revealed', ({ biomeId, id }) => {
+      const runtime = this.activeRuntime;
+      if (runtime?.biome.id === biomeId) runtime.discoveryGuide?.animalFound(id);
+    });
+
     this.bus.on('animal:rescued', ({ biomeId, id, worldX, worldY }) => {
       const runtime = this.activeRuntime;
       if (!runtime || runtime.biome.id !== biomeId) return;
@@ -409,11 +427,12 @@ export class GameApp {
       runtime.hud.syncRescued(progress.rescuedAnimals);
       this.worldMap.syncProgress(this.save);
       runtime.hud.celebrateRescue(id);
+      runtime.discoveryGuide?.animalRescued(id);
 
-      // Show Storybook Bilingual Name Banner & auto-pronounce Vietnamese -> English!
+      // Show and pronounce the animal name in the selected languages.
       runtime.nameBanner.showAnimal(id);
       window.setTimeout(() => {
-        if (!this.fieldGuide.isShowing() && this.activeRuntime === runtime) {
+        if (!this.pausedByModal && !this.fieldGuide.isShowing() && this.activeRuntime === runtime) {
           this.speech.speakRescued(id, (lang) => runtime.nameBanner.setSpeakingLang(lang));
         }
       }, 360);
@@ -431,6 +450,7 @@ export class GameApp {
           }
           window.setTimeout(() => {
             if (
+              !this.pausedByModal &&
               !this.fieldGuide.isShowing() &&
               this.activeScene === 'biome' &&
               this.activeRuntime === runtime
@@ -467,6 +487,8 @@ export class GameApp {
 
   private openParentGate(): void {
     this.pausedByModal = true;
+    this.input.suppressLensMoveForActiveGesture();
+    this.speech.stop();
     this.parentModal.open();
   }
 
@@ -478,6 +500,9 @@ export class GameApp {
 
   private resetAdventure(): void {
     this.save = this.platform.resetSave();
+    this.audio.setMuted(this.save.muted);
+    this.speech.setMuted(this.save.muted);
+    this.speech.setSelectedLanguages(this.save.selectedLanguages);
     this.fieldGuide.close();
     this.worldMap.syncProgress(this.save);
     if (this.activeScene === 'biome') {
@@ -501,13 +526,14 @@ export class GameApp {
     void this.enterBiome(biomeId);
   }
 
+  private isTouchScreen(): boolean {
+    return Boolean(window.matchMedia?.('(pointer: coarse)')?.matches || navigator.maxTouchPoints > 0);
+  }
+
   private syncLensCompactMode(lens: XRayLensController): void {
     const vw = this.mountEl.clientWidth || window.innerWidth;
     const vh = this.mountEl.clientHeight || window.innerHeight;
-    const isCoarsePointer =
-      typeof window !== 'undefined' &&
-      (window.matchMedia?.('(pointer: coarse)')?.matches || 'ontouchstart' in window);
-    lens.setCompactTouchMode(Boolean(isCoarsePointer && Math.min(vw, vh) < 620));
+    lens.setCompactTouchMode(this.isTouchScreen() && Math.min(vw, vh) < 620);
   }
 
   private handleResize(): void {
@@ -521,6 +547,7 @@ export class GameApp {
     this.worldRoot.position.set(this.stageOffsetX, this.stageOffsetY);
     if (this.activeRuntime) {
       this.syncLensCompactMode(this.activeRuntime.lens);
+      this.activeRuntime.hud.setTouchTargets(this.stageScale, this.isTouchScreen());
     }
   }
 
@@ -533,6 +560,7 @@ export class GameApp {
   }
 
   private tick(dt: number): void {
+    const tap = this.input.takeTouchTap();
     if (this.pausedByModal) return;
 
     const p = this.input.state;
@@ -548,15 +576,35 @@ export class GameApp {
     }
 
     const rt = this.activeRuntime;
+    const guide = rt.discoveryGuide;
     const gameplayActive = !rt.intro.isBlockingGameplay() && !this.fieldGuide.isShowing();
     p.draggingItem = rt.encounters.isDraggingProp();
+
+    if (gameplayActive && guide && !p.draggingItem) {
+      if (p.isDown || tap) guide.clearPreview();
+      if (tap && tap.x >= 0 && tap.x <= WORLD_WIDTH && tap.y >= 0 && tap.y <= WORLD_HEIGHT) {
+        const animal = rt.encounters.inspectAt(tap.x, tap.y, 22 / this.stageScale);
+        if (animal) {
+          this.input.pinLensTarget(animal.hideX, animal.hideY);
+          rt.lens.snapTo(animal.hideX, animal.hideY);
+          guide.showAnimal(animal, rt.loaded.animalTextures[animal.id]);
+        }
+      }
+    }
 
     rt.parallax.update(dt, p.rawX, p.rawY);
     rt.lantern.update(dt);
     rt.intro.update(dt);
 
-    const lensPos = rt.lens.getPosition();
+    const awaitingFirstTouch = guide?.isTeachingClue && p.isTouch && !p.isDown;
+    const lensPos = awaitingFirstTouch ? { x: -9999, y: -9999 } : rt.lens.getPosition();
     const proximity = rt.encounters.update(dt, p, lensPos.x, lensPos.y, gameplayActive);
+
+    if (guide) {
+      guide.update(dt, gameplayActive);
+      const lensActive = gameplayActive && !guide.hidesLens && !awaitingFirstTouch;
+      if (lensActive !== rt.lens.isActive()) rt.lens.setActive(lensActive);
+    }
 
     if (gameplayActive) {
       rt.lens.update(dt, p.lensX, p.lensY, proximity, p.draggingItem, {
@@ -564,7 +612,7 @@ export class GameApp {
         rawY: p.rawY,
         active: p.isTouch && p.isDown,
       });
-      const hintPos = rt.encounters.getNextHintTarget();
+      const hintPos = guide?.isTeachingClue ? null : rt.encounters.getNextHintTarget();
       if (hintPos) rt.butterfly.guideTo(hintPos.x, hintPos.y);
       else rt.butterfly.hide();
     } else {

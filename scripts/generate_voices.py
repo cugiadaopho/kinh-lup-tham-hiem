@@ -1,5 +1,9 @@
+import argparse
 import asyncio
+import json
 import os
+from pathlib import Path
+
 import edge_tts
 
 OUT_ROOT = os.path.join(os.path.dirname(__file__), "..", "public", "assets", "voices")
@@ -8,7 +12,7 @@ OUT_ROOT = os.path.join(os.path.dirname(__file__), "..", "public", "assets", "vo
 VOICE_PROFILES = {
     "vi": ("vi-VN-HoaiMyNeural", "-8%", "+20Hz"),
     "en": ("en-US-AnaNeural", "-6%", "+6Hz"),
-    "zh": ("zh-CN-XiaoyiNeural", "-8%", "+14Hz"),
+    "zh": ("zh-CN-XiaoxiaoNeural", "-15%", "+0Hz"),
     "ja": ("ja-JP-NanamiNeural", "-8%", "+16Hz"),
     "ko": ("ko-KR-SunHiNeural", "-8%", "+16Hz"),
     "fr": ("fr-FR-EloiseNeural", "-6%", "+4Hz"),
@@ -23,7 +27,7 @@ CLIPS = {
     "hedgehog": {"vi": "Nhím Gai!", "en": "Hedgehog!", "zh": "小刺猬！", "ja": "はりねずみ！", "ko": "고슴도치!", "fr": "Hérisson!", "es": "Erizo!", "de": "Kleiner Igel!"},
     "frog": {"vi": "Ếch Cây!", "en": "Tree Frog!", "zh": "小树蛙！", "ja": "あまがえる！", "ko": "청개구리!", "fr": "Rainette!", "es": "Rana Arbórea!", "de": "Laubfrosch!"},
     "chameleon": {"vi": "Tắc Kè Hoa!", "en": "Chameleon!", "zh": "变色龙！", "ja": "カメレオン！", "ko": "카멜레온!", "fr": "Caméléon!", "es": "Camaleón!", "de": "Chamäleon!"},
-    "owl": {"vi": "Cú Mèo Trắng!", "en": "Snowy Owl!", "zh": "雪猫头鹰！", "ja": "しろふくろう！", "ko": "흰올빼미!", "fr": "Harfang Blanc!", "es": "Búho Nival!", "de": "Schneeeule!"},
+    "owl": {"vi": "Cú Mèo Trắng!", "en": "Snowy Owl!", "zh": "雪鸮！", "ja": "しろふくろう！", "ko": "흰올빼미!", "fr": "Harfang Blanc!", "es": "Búho Nival!", "de": "Schneeeule!"},
     "celebrate": {"vi": "Hoan hô, chiếc đèn sao sáng rực rồi", "en": "Hooray! The starlight lantern is glowing!", "zh": "太棒啦，星星灯亮起来了！", "ja": "やったね！ほしのランタンがひかったよ！", "ko": "와아, 별빛 등불이 반짝반짝 빛나요!", "fr": "Bravo ! La lanterne étoilée brille !", "es": "¡Bravo! ¡La linterna de estrellas brilla!", "de": "Hurra! Die Sternenlaterne leuchtet!"},
 
     # === Màn 2: Vườn Cỡ Hạt Đậu ===
@@ -45,12 +49,12 @@ CLIPS = {
     "coral_celebrate": {"vi": "Hoan hô, đáy biển san hô tỏa sáng rồi", "en": "Hooray! The coral reef is glowing!", "zh": "太棒啦，珊瑚海发光啦！", "ja": "やったね！さんごのうみがひかったよ！", "ko": "와아, 산호 바다가 빛나요!", "fr": "Bravo ! Le récif de corail brille !", "es": "¡Bravo! ¡El arrecife de coral brilla!", "de": "Hurra! Das Korallenriff leuchtet!"},
 
     # === Màn 4: Vùng Tuyết Cực Quang ===
-    "penguin": {"vi": "Chim Cánh Cụt!", "en": "Baby Penguin!", "zh": "小企鹅！", "ja": "ぺんぎん！", "ko": "아기 펭귄!", "fr": "Bébé Pingouin!", "es": "Pingüinito!", "de": "Kleiner Pinguin!"},
+    "penguin": {"vi": "Chim Cánh Cụt!", "en": "Baby Penguin!", "zh": "小企鹅！", "ja": "ぺんぎん！", "ko": "아기 펭귄!", "fr": "Bébé Manchot!", "es": "Pingüinito!", "de": "Kleiner Pinguin!"},
     "seal": {"vi": "Hải Cẩu Bông!", "en": "Baby Seal!", "zh": "小海豹！", "ja": "あざらし！", "ko": "아기 물범!", "fr": "Bébé Phoque!", "es": "Foquita!", "de": "Kleine Robbe!"},
     "arctic_fox": {"vi": "Cáo Tuyết!", "en": "Arctic Fox!", "zh": "北极狐！", "ja": "ほっきょくぎつね！", "ko": "북극여우!", "fr": "Renard Polaire!", "es": "Zorro Ártico!", "de": "Polarfuchs!"},
     "arctic_hare": {"vi": "Thỏ Bắc Cực!", "en": "Arctic Hare!", "zh": "北极兔！", "ja": "ほっきょくうさぎ！", "ko": "북극토끼!", "fr": "Lièvre Arctique!", "es": "Liebre Ártica!", "de": "Schneehase!"},
     "reindeer": {"vi": "Tuần Lộc Con!", "en": "Baby Reindeer!", "zh": "小驯鹿！", "ja": "となかい！", "ko": "아기 순록!", "fr": "Bébé Renne!", "es": "Renito!", "de": "Kleines Rentier!"},
-    "polar_bear": {"vi": "Gấu Trắng!", "en": "Polar Bear Cub!", "zh": "小白熊！", "ja": "しろくま！", "ko": "북극곰!", "fr": "Ourson Polaire!", "es": "Osito Polar!", "de": "Eisbärbaby!"},
+    "polar_bear": {"vi": "Gấu Trắng!", "en": "Polar Bear Cub!", "zh": "北极熊宝宝！", "ja": "しろくま！", "ko": "북극곰!", "fr": "Ourson Polaire!", "es": "Osito Polar!", "de": "Eisbärbaby!"},
     "snow_celebrate": {"vi": "Đẹp quá, bầu trời cực quang lung linh rồi", "en": "Amazing! The snowy aurora is shining!", "zh": "好美呀，极光雪谷闪亮啦！", "ja": "すごい！オーロラがキラキラひかったよ！", "ko": "멋져요, 오로라 눈마을이 빛나요!", "fr": "Superbe ! Les aurores brillent !", "es": "¡Increíble! ¡La aurora brilla!", "de": "Wunderbar! Das Polarlicht leuchtet!"},
 
     # === Màn 5: Thảo Nguyên Nắng Gió ===
@@ -104,12 +108,12 @@ CLIPS = {
     "stegosaurus": {"vi": "Khủng Long Gai!", "en": "Stegosaurus!", "zh": "小剑龙！", "ja": "すてござうるす！", "ko": "스테고사우루스!", "fr": "Stégosaure!", "es": "Estegosaurio!", "de": "Stegosaurus!"},
     "ancient_turtle": {"vi": "Rùa Cổ Đại!", "en": "Ancient Turtle!", "zh": "远古巨龟！", "ja": "こだいがめ！", "ko": "고대 거북!", "fr": "Tortue Ancienne!", "es": "Tortuga Antigua!", "de": "Urzeit-Schildkröte!"},
     "brachiosaurus": {"vi": "Khủng Long Cổ Dài!", "en": "Brachiosaurus!", "zh": "小腕龙！", "ja": "ぶらきおざうるす！", "ko": "브라키오사우루스!", "fr": "Brachiosaure!", "es": "Braquiosaurio!", "de": "Brachiosaurus!"},
-    "pterodactyl": {"vi": "Khủng Long Bay!", "en": "Pterodactyl!", "zh": "小翼龙！", "ja": "ぷてらのどん！", "ko": "익룡!", "fr": "Ptérodactyle!", "es": "Pterodáctilo!", "de": "Flugsaurier!"},
+    "pterodactyl": {"vi": "Thằn Lằn Bay!", "en": "Pterodactyl!", "zh": "小翼龙！", "ja": "プテロダクティルス！", "ko": "익룡!", "fr": "Ptérodactyle!", "es": "Pterodáctilo!", "de": "Flugsaurier!"},
     "dino_celebrate": {"vi": "Hoan hô, vương quốc khủng long rực sáng rồi", "en": "Hooray! Dino valley is glowing!", "zh": "太棒啦，恐龙山谷亮起来啦！", "ja": "やったね！きょうりゅうのたにがひかったよ！", "ko": "와아, 공룡 왕국이 빛나요!", "fr": "Bravo ! La vallée des dinos brille !", "es": "¡Bravo! ¡El valle de dinos brilla!", "de": "Hurra! Das Dinotal leuchtet!"},
 
     # === Màn 11: Thung Lũng Tre Xanh ===
     "giant_panda": {"vi": "Gấu Trúc Lớn!", "en": "Giant Panda!", "zh": "大熊猫！", "ja": "ぱんだ！", "ko": "대왕판다!", "fr": "Panda Géant!", "es": "Oso Panda!", "de": "Großer Panda!"},
-    "tanuki": {"vi": "Gấu Mèo Tanuki!", "en": "Tanuki!", "zh": "小貉！", "ja": "たぬき！", "ko": "너구리!", "fr": "Tanuki!", "es": "Tanuki!", "de": "Marderhund!"},
+    "tanuki": {"vi": "Gấu Mèo Tanuki!", "en": "Tanuki!", "zh": "貉宝宝！", "ja": "たぬき！", "ko": "너구리!", "fr": "Tanuki!", "es": "Tanuki!", "de": "Marderhund!"},
     "snow_monkey": {"vi": "Khỉ Tuyết!", "en": "Snow Monkey!", "zh": "日本雪猴！", "ja": "にほんざる！", "ko": "일본원숭이!", "fr": "Macaque Japonais!", "es": "Mono de Nieve!", "de": "Schneeaffe!"},
     "goldfish": {"vi": "Cá Vàng!", "en": "Goldfish!", "zh": "小金鱼！", "ja": "きんぎょ！", "ko": "금붕어!", "fr": "Poisson Rouge!", "es": "Pez Dorado!", "de": "Goldfisch!"},
     "red_crane": {"vi": "Sếu Đầu Đỏ!", "en": "Red Crane!", "zh": "丹顶鹤！", "ja": "たんちょう！", "ko": "두루미!", "fr": "Grue du Japon!", "es": "Grulla Roja!", "de": "Mandschurenkranich!"},
@@ -128,62 +132,60 @@ CLIPS = {
 
 
 async def synth(
-    sem: asyncio.Semaphore,
-    text: str,
-    voice: str,
-    rate: str,
-    pitch: str,
-    out_path: str,
+    sem: asyncio.Semaphore, text: str, lang: str, destination: Path,
 ) -> bool:
-    os.makedirs(os.path.dirname(out_path), exist_ok=True)
-    if os.path.exists(out_path) and os.path.getsize(out_path) > 1500:
-        return True
+    voice, rate, pitch = VOICE_PROFILES[lang]
+    clean = text.rstrip("!！.")
+    # A failed attempt must never replace an existing pronunciation.
+    temporary = destination.with_suffix(".tmp")
+    destination.parent.mkdir(parents=True, exist_ok=True)
     async with sem:
-        clean = text.rstrip("!！.")
-        variants = [
-            (text, rate, pitch),
-            (clean, rate, pitch),
-            (clean, "-5%", "+8Hz"),
-            (clean, "+0%", "+0Hz"),
-            (f"{clean}.", "+0%", "+0Hz"),
-        ]
-        for idx, (t, r, p) in enumerate(variants):
+        for attempt, variant in enumerate((text, clean, f"{clean}."), start=1):
             try:
-                await asyncio.sleep(0.12)
-                comm = edge_tts.Communicate(text=t, voice=voice, rate=r, pitch=p)
-                await comm.save(out_path)
-                if os.path.exists(out_path) and os.path.getsize(out_path) > 500:
-                    return True
-            except Exception:
-                await asyncio.sleep(1.2 * (idx + 1))
-        print(f"MISS {os.path.relpath(out_path, OUT_ROOT)}")
-        return False
+                await edge_tts.Communicate(
+                    text=variant, voice=voice, rate=rate, pitch=pitch,
+                ).save(str(temporary))
+                if temporary.stat().st_size <= 1500:
+                    raise ValueError("Audio response is too short")
+                temporary.replace(destination)
+                return True
+            except Exception as error:
+                print(f"Retry {attempt}: {lang}/{destination.name}: {error}", flush=True)
+                await asyncio.sleep(attempt)
+            finally:
+                temporary.unlink(missing_ok=True)
+    return False
 
 
 async def main() -> None:
-    sem = asyncio.Semaphore(2)
+    hints_path = Path(__file__).resolve().parents[1] / "src/data/discoveryHints.json"
+    hints = json.loads(hints_path.read_text(encoding="utf-8"))
+    clips = {**CLIPS, **{key: {"vi": text} for key, text in hints.items()}}
+    parser = argparse.ArgumentParser(description="Generate pronunciation MP3s")
+    parser.add_argument("--language", action="append", choices=VOICE_PROFILES)
+    parser.add_argument("--clip", action="append", choices=clips)
+    parser.add_argument("--force", action="store_true", help="Regenerate selected clips")
+    parser.add_argument("--output", type=Path, default=Path(OUT_ROOT))
+    args = parser.parse_args()
+
     jobs = []
-    for clip_id, translations in CLIPS.items():
+    for clip_id in dict.fromkeys(args.clip or clips):
+        translations = clips[clip_id]
         for lang, text in translations.items():
-            voice, rate, pitch = VOICE_PROFILES[lang]
-            out_path = os.path.join(OUT_ROOT, lang, f"{clip_id}.mp3")
-            jobs.append((text, voice, rate, pitch, out_path))
+            if args.language and lang not in args.language:
+                continue
+            destination = args.output / lang / f"{clip_id}.mp3"
+            if args.force or not destination.is_file() or destination.stat().st_size <= 1500:
+                if lang == "zh" and not clip_id.endswith("celebrate"):
+                    text = text.rstrip("！") + "。"
+                jobs.append((text, lang, destination))
 
-    for attempt in range(1, 4):
-        pending = [j for j in jobs if not (os.path.exists(j[4]) and os.path.getsize(j[4]) > 1500)]
-        if not pending:
-            break
-        print(f"Pass {attempt}: generating {len(pending)} remaining voice clips...")
-        results = await asyncio.gather(*(synth(sem, *j) for j in pending))
-        ok_count = sum(1 for r in results if r)
-        print(f"Pass {attempt} completed: {ok_count}/{len(pending)} generated.")
-        if ok_count < len(pending):
-            await asyncio.sleep(3.0)
-
-    final_missing = [os.path.relpath(j[4], OUT_ROOT) for j in jobs if not (os.path.exists(j[4]) and os.path.getsize(j[4]) > 1500)]
-    if final_missing:
-        raise RuntimeError(f"Still missing {len(final_missing)} clips: {final_missing[:10]}")
-    print(f"Done! Verified ALL {len(jobs)} multilingual child-friendly voice clips (12 worlds x 8 languages)!")
+    sem = asyncio.Semaphore(3)
+    results = await asyncio.gather(*(synth(sem, *job) for job in jobs))
+    missing = [str(job[2]) for job, ok in zip(jobs, results) if not ok]
+    if missing:
+        raise RuntimeError(f"Failed to generate {len(missing)} clips: {missing}")
+    print(f"Generated {len(jobs)} pronunciation clips.")
 
 
 if __name__ == "__main__":

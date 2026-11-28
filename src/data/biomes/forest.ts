@@ -253,7 +253,7 @@ export const FOREST_BIOME: BiomeConfig = {
       names: {
         vi: 'Cú Mèo Trắng',
         en: 'Snowy Owl',
-        zh: '雪猫头鹰',
+        zh: '雪鸮',
         ja: 'しろふくろう',
         ko: '흰올빼미',
         fr: 'Harfang Blanc',

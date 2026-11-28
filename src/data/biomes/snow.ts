@@ -54,7 +54,7 @@ export const SNOW_BIOME: BiomeConfig = {
         zh: '小企鹅',
         ja: 'ぺんぎん',
         ko: '아기 펭귄',
-        fr: 'Bébé Pingouin',
+        fr: 'Bébé Manchot',
         es: 'Pingüinito',
         de: 'Kleiner Pinguin',
       },
@@ -253,7 +253,7 @@ export const SNOW_BIOME: BiomeConfig = {
       names: {
         vi: 'Gấu Trắng',
         en: 'Polar Bear Cub',
-        zh: '小白熊',
+        zh: '北极熊宝宝',
         ja: 'しろくま',
         ko: '북극곰',
         fr: 'Ourson Polaire',

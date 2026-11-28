@@ -73,9 +73,7 @@ export class XRayLensController extends Container {
   setActive(active: boolean): void {
     this.active = active;
     this.visible = active;
-    if (!active) {
-      this.maskGraphic.position.set(-9999, -9999);
-    }
+    this.syncPositions();
   }
 
   isActive(): boolean {
@@ -94,7 +92,11 @@ export class XRayLensController extends Container {
 
   private syncPositions(): void {
     this.position.set(this.currentX, this.currentY);
-    this.maskGraphic.position.set(this.currentX, this.currentY);
+    if (this.active) {
+      this.maskGraphic.position.set(this.currentX, this.currentY);
+    } else {
+      this.maskGraphic.position.set(-9999, -9999);
+    }
     this.xrayTorchLight.position.set(this.currentX, this.currentY);
   }
 

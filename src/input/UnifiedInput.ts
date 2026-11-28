@@ -82,6 +82,8 @@ export class UnifiedInput {
   };
 
   private activePointerId: number | null = null;
+  private touchStart: { x: number; y: number } | null = null;
+  private touchTap: { x: number; y: number } | null = null;
   private suppressedLensGesture = false;
   private screenToWorld: (clientX: number, clientY: number) => { x: number; y: number };
   private getStageScale: () => number;
@@ -129,6 +131,12 @@ export class UnifiedInput {
     this.state.lensY = y;
   }
 
+  takeTouchTap(): { x: number; y: number } | null {
+    const tap = this.touchTap;
+    this.touchTap = null;
+    return tap;
+  }
+
   private applyCoords(clientX: number, clientY: number, isTouch: boolean): void {
     const pt = this.screenToWorld(clientX, clientY);
     this.state.prevX = this.state.rawX;
@@ -172,6 +180,7 @@ export class UnifiedInput {
 
     this.activePointerId = e.pointerId;
     this.state.isDown = true;
+    this.touchStart = isTouch ? { x: e.clientX, y: e.clientY } : null;
     this.applyCoords(e.clientX, e.clientY, isTouch);
   };
 
@@ -180,6 +189,9 @@ export class UnifiedInput {
     if (isTouch) {
       if (this.activePointerId !== e.pointerId) return;
       e.preventDefault();
+      if (this.touchStart && Math.hypot(e.clientX - this.touchStart.x, e.clientY - this.touchStart.y) > 10) {
+        this.touchStart = null;
+      }
     } else if (this.activePointerId !== null && this.activePointerId !== e.pointerId) {
       return;
     }
@@ -188,6 +200,13 @@ export class UnifiedInput {
 
   private handleUp = (e: PointerEvent): void => {
     if (this.activePointerId !== e.pointerId) return;
+    if (
+      this.touchStart && !this.suppressedLensGesture && e.type === 'pointerup' &&
+      Math.hypot(e.clientX - this.touchStart.x, e.clientY - this.touchStart.y) <= 10
+    ) {
+      this.touchTap = this.screenToWorld(e.clientX, e.clientY);
+    }
+    this.touchStart = null;
     this.activePointerId = null;
     this.state.isDown = false;
     this.state.speed = 0;

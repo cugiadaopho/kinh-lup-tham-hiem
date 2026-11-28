@@ -1,4 +1,5 @@
-const CACHE_NAME = 'kinh-lup-tham-hiem-v3';
+const CACHE_PREFIX = 'kinh-lup-tham-hiem-';
+const CACHE_NAME = `${CACHE_PREFIX}v6`;
 
 // Ultra-light precache: core shell + World Map only (< 350 KB!).
 // Each Biome's WebP art & cute bilingual MP3 voiceovers are lazy-cached on first visit!
@@ -22,15 +23,17 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k))))
+      .then((keys) =>
+        Promise.all(keys.filter((k) => k.startsWith(CACHE_PREFIX) && k !== CACHE_NAME).map((k) => caches.delete(k))),
+      )
       .then(() => self.clients.claim()),
   );
 });
 
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') return;
+  if (event.request.method !== 'GET' || event.request.headers.has('Range')) return;
   event.respondWith(
-    caches.match(event.request).then(
+    caches.open(CACHE_NAME).then((cache) => cache.match(event.request)).then(
       (cached) =>
         cached ||
         fetch(event.request).then((res) => {

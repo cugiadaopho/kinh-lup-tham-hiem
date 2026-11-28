@@ -1,4 +1,5 @@
 import type { AnimalId } from '../core/EventBus';
+import { DISCOVERY_HINTS, getDiscoveryHintKeys, type DiscoveryHint } from '../data/discoveryHints';
 import {
   DEFAULT_SELECTED_LANGUAGES,
   getAnimalById,
@@ -22,10 +23,25 @@ const CELEBRATE_FALLBACK: Record<LangCode, string> = {
   de: 'Hurra! Die Sternenlaterne leuchtet!',
 };
 
+function normalizedLocale(locale: string): string {
+  return locale.replace(/_/g, '-').toLowerCase();
+}
+
+function findFallbackVoice(voices: SpeechSynthesisVoice[], lang: LangCode): SpeechSynthesisVoice | undefined {
+  const locale = normalizedLocale(getLanguageMeta(lang).bcp47);
+  const exact = voices.find((voice) => normalizedLocale(voice.lang) === locale);
+  if (exact) return exact;
+
+  // Other Chinese locales can provide a Cantonese or Traditional Chinese voice.
+  if (lang === 'zh') {
+    return voices.find((voice) => /^(zh-hans(?:-cn)?|cmn(?:-hans)?-cn)$/.test(normalizedLocale(voice.lang)));
+  }
+  return voices.find((voice) => normalizedLocale(voice.lang).split('-')[0] === lang);
+}
+
 /**
  * Studio-Grade Multi-Language Cute Pronunciation Engine (Web Audio Buffer + 1–3 Active Languages):
  * - Decodes cute neural MP3 clips into native `AudioBuffer`s on the shared unlocked `AudioContext`
- *   -> < 5ms playback latency on iOS WKWebView & Android WebView, immune to iOS setTimeout autoplay blocks!
  * - Streams ONLY the active biome's voices for the currently selected 1–3 languages and releases unused buffers.
  * - Graceful 3-tier fallback: Web Audio Buffer -> HTMLAudioElement -> Web Speech API (BCP-47).
  */
@@ -40,6 +56,9 @@ export class BilingualSpeechEngine {
   private activeHtmlAudio: HTMLAudioElement | null = null;
   private pendingTimer: number | null = null;
   private sequenceToken = 0;
+  private speaking = false;
+  private pendingCelebration: string | null = null;
+  private resetSpeakingIndicator: (() => void) | null = null;
 
   constructor(private getAudioContext: () => AudioContext | null = () => null) {}
 
@@ -62,6 +81,10 @@ export class BilingualSpeechEngine {
         allowed.add(key);
         void this.ensureBufferLoaded(item, lang);
       }
+    }
+    for (const hint of getDiscoveryHintKeys(biome.id)) {
+      allowed.add(`vi:${hint}`);
+      void this.ensureBufferLoaded(hint, 'vi');
     }
 
     // Release voice buffers from previously visited biomes or deselected languages
@@ -92,6 +115,10 @@ export class BilingualSpeechEngine {
 
   stop(): void {
     this.sequenceToken++;
+    this.speaking = false;
+    this.pendingCelebration = null;
+    this.resetSpeakingIndicator?.();
+    this.resetSpeakingIndicator = null;
     if (this.pendingTimer !== null) {
       window.clearTimeout(this.pendingTimer);
       this.pendingTimer = null;
@@ -141,12 +168,12 @@ export class BilingualSpeechEngine {
       .then((res) => (res.ok ? res.arrayBuffer() : null))
       .then((buf) => (buf ? ctx.decodeAudioData(buf.slice(0)) : null))
       .then((decoded) => {
-        if (decoded) this.bufferCache.set(key, decoded);
+        if (decoded && this.pendingDecodes.get(key) === task) this.bufferCache.set(key, decoded);
         return decoded;
       })
       .catch(() => null)
       .finally(() => {
-        this.pendingDecodes.delete(key);
+        if (this.pendingDecodes.get(key) === task) this.pendingDecodes.delete(key);
       });
 
     this.pendingDecodes.set(key, task);
@@ -247,24 +274,17 @@ export class BilingualSpeechEngine {
     };
 
     audio.onended = finishOnce;
-    audio.onerror = () => {
-      if (!finished) {
-        finished = true;
-        audio.onended = null;
-        audio.onerror = null;
-        this.speakFallbackTTS(clipName, lang, token, onDone);
-      }
+    const useTTS = () => {
+      if (finished || token !== this.sequenceToken) return;
+      finished = true;
+      audio.onended = null;
+      audio.onerror = null;
+      if (this.activeHtmlAudio === audio) this.activeHtmlAudio = null;
+      this.speakFallbackTTS(clipName, lang, token, onDone);
     };
+    audio.onerror = useTTS;
 
-    const p = audio.play();
-    if (p && typeof p.catch === 'function') {
-      p.catch(() => {
-        if (!finished) {
-          finished = true;
-          this.speakFallbackTTS(clipName, lang, token, onDone);
-        }
-      });
-    }
+    void audio.play()?.catch(useTTS);
   }
 
   private speakFallbackTTS(clipName: string, lang: LangCode, token: number, onDone: () => void): void {
@@ -278,17 +298,21 @@ export class BilingualSpeechEngine {
       return;
     }
     const cfg = getAnimalById(clipName);
-    const meta = getLanguageMeta(lang);
-    const text = clipName.includes('celebrate')
+    const text = clipName in DISCOVERY_HINTS
+      ? DISCOVERY_HINTS[clipName as DiscoveryHint]
+      : clipName.includes('celebrate')
       ? CELEBRATE_FALLBACK[lang]
-      : cfg
-        ? getAnimalName(cfg, lang)
-        : clipName;
+      : cfg && getAnimalName(cfg, lang);
     try {
+      const voice = findFallbackVoice(window.speechSynthesis.getVoices(), lang);
+      if (!voice || !text) {
+        onDone();
+        return;
+      }
       const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = meta.bcp47;
+      utter.voice = voice;
+      utter.lang = voice.lang;
       utter.rate = 0.88;
-      utter.pitch = 1.24;
       utter.volume = 0.9;
       utter.onend = () => onDone();
       utter.onerror = () => onDone();
@@ -306,11 +330,15 @@ export class BilingualSpeechEngine {
     onEnd?: () => void,
   ): void {
     if (this.muted) return;
+    const celebration = this.pendingCelebration;
     this.stop();
+    this.pendingCelebration = celebration;
     const token = this.sequenceToken;
+    this.speaking = true;
+    this.resetSpeakingIndicator = onEnd ?? null;
     onStart?.(lang);
     this.playClip(id, lang, token, () => {
-      if (token === this.sequenceToken) onEnd?.();
+      if (token === this.sequenceToken) this.finishSpeech();
     });
   }
 
@@ -324,22 +352,23 @@ export class BilingualSpeechEngine {
     if (this.muted || langs.length === 0) return;
     this.stop();
     const token = this.sequenceToken;
+    this.speaking = true;
+    this.resetSpeakingIndicator = () => onSpeakingLang?.(null);
 
     const playAt = (index: number) => {
-      if (token !== this.sequenceToken || index >= langs.length) {
-        if (token === this.sequenceToken) onSpeakingLang?.(null);
-        return;
-      }
+      if (token !== this.sequenceToken) return;
       const lang = langs[index];
       onSpeakingLang?.(lang);
       this.playClip(clipName, lang, token, () => {
         if (token !== this.sequenceToken) return;
-        onSpeakingLang?.(null);
         if (index + 1 < langs.length) {
+          onSpeakingLang?.(null);
           this.pendingTimer = window.setTimeout(() => {
             this.pendingTimer = null;
             playAt(index + 1);
           }, gapMs);
+        } else {
+          this.finishSpeech();
         }
       });
     };
@@ -351,7 +380,24 @@ export class BilingualSpeechEngine {
     this.speakSequence(id, this.selectedLanguages, 260, onSpeakingLang);
   }
 
+  speakDiscoveryHint(hint: DiscoveryHint): void {
+    this.speakSequence(hint, ['vi'], 0);
+  }
+
+  private finishSpeech(): void {
+    this.speaking = false;
+    this.resetSpeakingIndicator?.();
+    this.resetSpeakingIndicator = null;
+    const celebration = this.pendingCelebration;
+    this.pendingCelebration = null;
+    if (celebration) this.speakCelebration(celebration);
+  }
+
   speakCelebration(celebrateClipKey = 'celebrate'): void {
+    if (this.speaking) {
+      this.pendingCelebration = celebrateClipKey;
+      return;
+    }
     this.speakSequence(celebrateClipKey, this.selectedLanguages, 300);
   }
 }

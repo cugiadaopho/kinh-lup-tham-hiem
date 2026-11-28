@@ -26,7 +26,7 @@ export class ParentalGateModal {
     this.overlay = document.getElementById('parent-overlay')!;
     this.card = document.getElementById('parent-card-body')!;
 
-    this.overlay.addEventListener('click', (e) => {
+    this.overlay.addEventListener('pointerdown', (e) => {
       if (e.target === this.overlay) this.close();
     });
   }

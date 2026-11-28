@@ -258,6 +258,7 @@ export class BiomeEncounters {
     hit.on('pointerdown', (e) => {
       const enc = this.encounters.get(cfg.id)!;
       if (enc.state === 'collected' || enc.state === 'celebrating' || this.knocks >= 2) return;
+      if (enc.state === 'hidden' && (e.pointerType === 'touch' || e.pointerType === 'pen')) return;
       e.stopPropagation();
       this.onPropPress?.();
       this.knocks++;
@@ -345,6 +346,7 @@ export class BiomeEncounters {
       sp.on('pointerdown', (e) => {
         const enc = this.encounters.get(cfg.id)!;
         if (item.swept || enc.state === 'collected' || enc.state === 'celebrating') return;
+        if (enc.state === 'hidden' && (e.pointerType === 'touch' || e.pointerType === 'pen')) return;
         e.stopPropagation();
         this.onPropPress?.();
         this.sweepCoverPiece(item, (Math.random() - 0.5) * 220);
@@ -589,6 +591,35 @@ export class BiomeEncounters {
       }
     }
     return null;
+  }
+
+  inspectAt(x: number, y: number, touchRadius: number): AnimalConfig | undefined {
+    let closest: EncounterRuntime | undefined;
+    let closestDistance = Infinity;
+    for (const enc of this.encounters.values()) {
+      if (enc.state !== 'hidden' && enc.state !== 'revealed' && enc.state !== 'interacting') continue;
+      const dist = Math.hypot(x - enc.config.hideX, y - enc.config.hideY);
+      if (dist <= Math.max(touchRadius, enc.config.discoverRadius) && dist < closestDistance) {
+        closest = enc;
+        closestDistance = dist;
+      }
+    }
+    if (!closest) return;
+    this.reveal(closest);
+    return closest.config;
+  }
+
+  private reveal(enc: EncounterRuntime): void {
+    if (enc.state !== 'hidden') return;
+    const { id, hideX } = enc.config;
+    enc.state = 'revealed';
+    this.idleSinceDiscovery = 0;
+    enc.xrayRig.triggerWiggle();
+    if (id === this.bloomAnimalId) {
+      this.bloomLayer.visible = true;
+      this.audio.playAnimalVoice(id, hideX);
+    }
+    this.bus.emit('animal:revealed', { biomeId: this.biome.id, id });
   }
 
   private completeRescue(id: AnimalId): void {
@@ -895,7 +926,7 @@ export class BiomeEncounters {
     }
 
     // 7. Lens Proximity + Living Animal Updates
-    for (const [id, enc] of this.encounters.entries()) {
+    for (const enc of this.encounters.values()) {
       if (enc.xrayRig.visible) enc.xrayRig.update(dt, lensX, lensY);
       if (enc.campRig.visible) {
         if (enc.state === 'celebrating') {
@@ -923,16 +954,7 @@ export class BiomeEncounters {
 
         if (dist < enc.config.discoverRadius) {
           enc.revealHoldTimer += dt;
-          if (enc.state === 'hidden' && enc.revealHoldTimer > 0.28) {
-            enc.state = 'revealed';
-            this.idleSinceDiscovery = 0;
-            enc.xrayRig.triggerWiggle();
-            if (id === this.bloomAnimalId) {
-              this.bloomLayer.visible = true;
-              this.audio.playAnimalVoice(id, enc.config.hideX);
-            }
-            this.bus.emit('animal:revealed', { biomeId: this.biome.id, id });
-          }
+          if (enc.revealHoldTimer > 0.28) this.reveal(enc);
         } else {
           enc.revealHoldTimer = 0;
         }

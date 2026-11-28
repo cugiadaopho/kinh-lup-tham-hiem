@@ -86,7 +86,7 @@ export const BAMBOO_BIOME: BiomeConfig = {
       names: {
         vi: 'Gấu Mèo Tanuki',
         en: 'Tanuki',
-        zh: '小貉',
+        zh: '貉宝宝',
         ja: 'たぬき',
         ko: '너구리',
         fr: 'Tanuki',
