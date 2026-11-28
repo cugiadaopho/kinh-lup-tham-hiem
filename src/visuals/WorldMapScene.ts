@@ -34,8 +34,8 @@ interface UnlockedIslandRuntime {
 }
 
 /**
- * Hand-Painted 3-Chapter / 12-World Archipelago World Map (Zero-Text Diegetic Entry Screen):
- * - Displays 4 unlocked playable Islands per Chapter with glowing auras, hovering mini magnifying lenses & 6-star pills
+ * Hand-Painted 3-Chapter / 12-World Archipelago World Map:
+ * - Displays 4 playable islands per chapter with permanent nameplates and six progress dots
  * - Carved wooden left/right arrows & 3 glowing Chapter gems at bottom let kids sail smoothly across Chapters 1, 2 & 3!
  * - Silky Cloud Zoom Transition zooms into the tapped island while lazy-loading its WebP & voice assets invisibly!
  */
@@ -317,19 +317,33 @@ export class WorldMapScene extends Container {
     miniLens.position.set(46, -52);
     hotspot.addChild(miniLens);
 
+    const islandName = new Text({
+      text: biome.nameVi,
+      style: { fontFamily: 'system-ui, sans-serif', fontSize: 38, fontWeight: '800', fill: 0xfff3d1 },
+    });
+    islandName.anchor.set(0.5);
+    islandName.position.set(0, 70);
+    islandName.scale.set(Math.min(1, 456 / islandName.width));
+    const nameplateWidth = Math.max(228, islandName.width + 44);
+    const nameplate = new Graphics()
+      .roundRect(-nameplateWidth / 2, 38, nameplateWidth, 64, 26)
+      .fill({ color: 0x253823 })
+      .stroke({ width: 3, color: 0xffe1a1 });
+    hotspot.addChild(nameplate, islandName);
+
     const recommendation = new Container();
     recommendation.visible = false;
     const highlight = new Graphics()
       .circle(46, -52, 63)
       .stroke({ width: 7, color: 0xffed9e })
-      .roundRect(-175, 20, 350, 100, 35)
-      .fill({ color: 0x253823 })
+      .roundRect(-94, -4, 188, 44, 18)
+      .fill({ color: 0xffdf8d })
       .stroke({ width: 4, color: 0xffd57d });
     const recommendationLabel = new Text({
-      style: { fontFamily: 'system-ui, sans-serif', fontSize: 34, fontWeight: '800', fill: 0xfff3d1, align: 'center' },
+      style: { fontFamily: 'system-ui, sans-serif', fontSize: 29, fontWeight: '800', fill: 0x28381f },
     });
     recommendationLabel.anchor.set(0.5);
-    recommendationLabel.position.set(0, 70);
+    recommendationLabel.position.set(0, 18);
     recommendation.addChild(highlight, recommendationLabel);
     hotspot.addChild(recommendation);
 
@@ -432,8 +446,7 @@ export class WorldMapScene extends Container {
     for (const [biomeId, island] of this.unlockedIslands.entries()) {
       island.recommendation.visible = biomeId === suggested?.id;
       if (island.recommendation.visible) {
-        island.recommendationLabel.text = `${hasProgress ? 'Chơi tiếp' : 'Bắt đầu'}\n${island.biome.nameVi}`;
-        island.recommendationLabel.scale.set(Math.min(1, 310 / island.recommendationLabel.width));
+        island.recommendationLabel.text = hasProgress ? 'Chơi tiếp' : 'Bắt đầu';
       }
       const progress = getBiomeProgress(save, biomeId);
       const count = progress.rescuedAnimals.length;
